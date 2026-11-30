@@ -1,7 +1,7 @@
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 (async()=>{
   const b=await chromium.launch(); const p=await b.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('dialog',d=>d.accept());
-  await p.goto('file://'+(process.argv[2]||require('path').resolve(__dirname,'../index.html'))); await p.waitForTimeout(800);
+  await p.goto('file://'+(process.argv[2]||'/home/claude/proj/VB-civil-sollution-exe-main/index.html')); await p.waitForTimeout(800);
   const res=await p.evaluate((seeds)=>{
     var out=[];
     seeds.forEach(function(seed){

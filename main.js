@@ -58,6 +58,8 @@ let win, dataDir;
 
 // ── WhatsApp share: save the bill PDF, put it on the clipboard, open WhatsApp Desktop on that customer's chat ──
 // WhatsApp has no link that attaches a file by itself, so the last step is Ctrl+V then Enter in the chat.
+// Default: no waiting - the chat opens as soon as the PDF is on the clipboard. Typing the keys automatically
+// (fixed waits, cannot see whether WhatsApp is ready) only happens when the user switches it on (req.auto).
 function copyFileToClipboard(file) {
   return new Promise(res => {
     if (process.platform !== 'win32') return res(false);
@@ -100,7 +102,6 @@ ipcMain.handle('vbcs-wa-share', async (e, req) => {
     fs.writeFileSync(file, Buffer.from(req.data));
     // make sure the file is really complete on disk before WhatsApp is told about it
     if (!fs.existsSync(file) || fs.statSync(file).size < 500) return { error: 'PDF file could not be saved - please try again' };
-    await wait(300);
     let copied = false;
     for (let i = 0; i < 3 && !copied; i++) { copied = await copyFileToClipboard(file); if (!copied) await wait(500); }
     let opened = 'web';
@@ -114,7 +115,7 @@ ipcMain.handle('vbcs-wa-share', async (e, req) => {
     // Keys are only sent while a window titled "WhatsApp" is in front, so nothing is ever typed into another program.
     // If any step fails the renderer is told ('vbcs-wa-auto-failed') and the PDF is left on the clipboard for Ctrl+V.
     let auto = false;
-    if (opened === 'desktop' && copied && process.platform === 'win32') {
+    if (req.auto === true && opened === 'desktop' && copied && process.platform === 'win32') {
       auto = true;
       const ps = [
         "$ErrorActionPreference='SilentlyContinue'",
@@ -154,6 +155,18 @@ ipcMain.handle('vbcs-wa-share', async (e, req) => {
     }
     return { file, copied, opened, auto };
   } catch (x) { return { error: x.message }; }
+});
+// "Copy PDF again" button: only files this app itself saved in its share folder.
+ipcMain.handle('vbcs-wa-recopy', async (e, file) => {
+  try {
+    const f = path.resolve(String(file || ''));
+    if (path.dirname(f) !== path.resolve(waShareDir()) || !/\.pdf$/i.test(f) || !fs.existsSync(f)) return false;
+    return await copyFileToClipboard(f);
+  } catch (x) { return false; }
+});
+ipcMain.handle('vbcs-wa-showfile', (e, file) => {
+  const f = path.resolve(String(file || ''));
+  if (path.dirname(f) === path.resolve(waShareDir()) && fs.existsSync(f)) shell.showItemInFolder(f);
 });
 // After a native alert()/confirm() the window can lose keyboard focus (text boxes stop accepting typing) - give it back.
 ipcMain.on('vbcs-refocus', () => { try { if (win && !win.isDestroyed()) { win.blur(); win.focus(); win.webContents.focus(); } } catch (e) {} });

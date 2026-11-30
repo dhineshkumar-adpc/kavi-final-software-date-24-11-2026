@@ -1,5 +1,5 @@
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
-const URL='file://'+(process.argv[2]||require('path').resolve(__dirname,'../index.html'));
+const URL='file://'+(process.argv[2]||'/home/claude/proj/VB-civil-sollution-exe-main/index.html');
 let fails=0, passes=0;
 function ok(c,m){ if(c){passes++; console.log('  ✓',m);} else {fails++; console.log('  ✗ FAIL:',m);} }
 (async()=>{

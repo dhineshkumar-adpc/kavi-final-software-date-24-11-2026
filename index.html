@@ -104,6 +104,18 @@ tr:last-child td{border-bottom:none}
 .modal{display:none;position:fixed;inset:0;background:rgba(15,20,35,.55);z-index:200;overflow-y:auto;padding:14px}
 .mbox{max-width:720px;margin:18px auto;background:#fff;border-radius:13px;padding:0;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .mbox-inner{padding:0}
+#bill-modal .mbox:has(.vb-wrap.has-side){max-width:1060px;overflow:visible}
+.vb-wrap.has-side{display:flex;gap:10px;align-items:flex-start}
+.vb-wrap.has-side>.vb-fitbox{flex:1;min-width:0}
+.vb-side{width:236px;flex:none;position:sticky;top:8px;margin:8px 8px 0 0;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px}
+.vb-side-h{font-size:13.5px;font-weight:800;color:#92400e;margin-bottom:6px}
+.vb-side .vb-sw{display:flex;gap:9px;align-items:flex-start;padding:8px 0;border-top:1px dashed #fcd34d;cursor:pointer;margin:0;text-transform:none;letter-spacing:0}
+.vb-side .vb-sw input{width:19px;height:19px;flex:none;margin:1px 0 0;padding:0}
+.vb-side .vb-sw b{display:block;font-size:12.5px;color:#111827}
+.vb-side .vb-sw small{display:block;font-size:11px;font-weight:600;color:#78350f}
+.vb-side .vb-sw.off{opacity:.5;cursor:default}
+.vb-side-n{font-size:11px;color:#78350f;border-top:1px dashed #fcd34d;padding-top:7px;line-height:1.5}
+@media (max-width:760px){ .vb-wrap.has-side{flex-direction:column;align-items:stretch} .vb-side{order:-1;width:auto;position:static;margin:8px} }
 .ma{display:flex;gap:10px;justify-content:flex-end;margin:0;padding:18px 26px;background:#fafbfd;flex-wrap:wrap}
 .toast{position:fixed;bottom:22px;right:22px;background:#1f2937;color:#fff;padding:13px 18px;border-radius:10px;font-size:13px;z-index:999;transform:translateY(80px);opacity:0;transition:.3s;max-width:320px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .toast.on{transform:translateY(0);opacity:1}
@@ -412,10 +424,8 @@ table.calc-tbl .badge{white-space:nowrap}
         <div class="sr"><span>Duration</span><span id="d-sum-dur">Set dates above</span></div>
         <div class="sr"><span>Total Rental Amount</span><span id="d-sum-total" style="color:var(--pri-d);font-weight:800;font-size:16px">₹ 0</span></div>
         <div class="sr"><span>ஏற்றுக்கூலி — Loading Charge (Rs)</span><input type="number" id="d-loading" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcD()"></div>
-        <div class="sr"><span>குறைவு தொகை — Less Amount (Rs) <small style="color:var(--mu)">· No on bill</small></span><input type="number" id="d-disc" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcD()"></div>
-        <div class="sr"><span>தள்ளுபடி — Discount (Rs) <small style="color:var(--mu)">· on bill</small></span><input type="number" id="d-less" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcD()"></div>
-        <div class="sr"><span>கூடுதல் கட்டணம் — Additional Charge (Rs) <small style="color:var(--mu)">· No on bill</small></span><input type="number" id="d-extra" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcD()"></div>
-        <div class="sr"><span>கூடுதல் கட்டணம் 2 — Additional Charge (Rs) <small style="color:var(--mu)">· on bill</small></span><input type="number" id="d-extra2" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcD()"></div>
+        <div class="sr"><span>தள்ளுபடி / குறைவு தொகை — Discount (Rs)</span><input type="number" id="d-disc" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcD()"></div>
+        <div class="sr"><span>கூடுதல் கட்டணம் — Additional Charge (Rs)</span><input type="number" id="d-extra" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcD()"></div>
         <div class="sr"><span>🚚 வண்டி வாடகை — Vehicle Rent (Rs) <small style="color:var(--mu)">· separate, not company income</small></span><input type="number" id="d-vrent" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcD()"></div>
         <div class="sr"><span>Vehicle / Contact</span><select id="d-vcon" style="width:140px;padding:8px 6px" onfocus="vehFill(this)" onmousedown="vehFill(this)"></select></div>
         <div class="sr"><span>Vehicle rent-ai bill-la kaattu <small style="color:var(--mu)">(ON = Total-la serum · OFF = bill-la varaadhu)</small></span><input type="checkbox" id="d-vshow" checked style="width:22px;height:22px" onchange="calcD()"></div>
@@ -486,10 +496,8 @@ table.calc-tbl .badge{white-space:nowrap}
         <div class="sr"><span>ஏற்றுக்கூலி — Loading (from dispatch bill)</span><span id="r-sum-loading">₹ 0</span></div>
         <div class="sr"><span>இறக்குக்கூலி — Unloading Charge (Rs)</span><input type="number" id="r-unloading" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcR()"></div>
         <div class="sr"><span>சேதார தொகை — Damage Charge (Rs)</span><input type="number" id="r-damage" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcR()"></div>
-        <div class="sr"><span>குறைவு தொகை — Less Amount (Rs) <small style="color:var(--mu)">· No on bill</small></span><input type="number" id="r-disc" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcR()"></div>
-        <div class="sr"><span>தள்ளுபடி — Discount (Rs) <small style="color:var(--mu)">· on bill</small></span><input type="number" id="r-less" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcR()"></div>
-        <div class="sr"><span>கூடுதல் கட்டணம் — Additional Charge (Rs) <small style="color:var(--mu)">· No on bill</small></span><input type="number" id="r-extra" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcR()"></div>
-        <div class="sr"><span>கூடுதல் கட்டணம் 2 — Additional Charge (Rs) <small style="color:var(--mu)">· on bill</small></span><input type="number" id="r-extra2" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcR()"></div>
+        <div class="sr"><span>தள்ளுபடி / குறைவு தொகை — Discount (Rs)</span><input type="number" id="r-disc" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcR()"></div>
+        <div class="sr"><span>கூடுதல் கட்டணம் — Additional Charge (Rs)</span><input type="number" id="r-extra" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcR()"></div>
         <div class="sr"><span>🚚 வண்டி வாடகை — Vehicle Rent (Rs) <small style="color:var(--mu)">· separate, not company income</small></span><input type="number" id="r-vrent" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="calcR()"></div>
         <div class="sr"><span>Vehicle / Contact</span><select id="r-vcon" style="width:140px;padding:8px 6px" onfocus="vehFill(this)" onmousedown="vehFill(this)"></select></div>
         <div class="sr"><span>Vehicle rent-ai bill-la kaattu <small style="color:var(--mu)">(ON = Total-la serum · OFF = bill-la varaadhu)</small></span><input type="checkbox" id="r-vshow" checked style="width:22px;height:22px" onchange="calcR()"></div>
@@ -834,6 +842,21 @@ table.calc-tbl .badge{white-space:nowrap}
     <div class="box">
       <div class="bh" style="color:var(--wn)">🔔 முக்கிய எச்சரிக்கைகள்</div>
       <div id="dash-alerts"><div class="loading">Loading…</div></div>
+    </div>
+    <div class="box" id="sr-box">
+      <div class="bh">📊 Stock வாரியான Report — எவ்ளோ வெளியே போச்சு, எவ்ளோ தொகை வந்துச்சு</div>
+      <div class="mini-tabs" id="sr-periods" style="margin-bottom:10px;flex-wrap:wrap"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
+        <div class="fl"><label>From date</label><input type="date" id="sr-from" onchange="srCustom()"></div>
+        <div class="fl"><label>To date</label><input type="date" id="sr-to" onchange="srCustom()"></div>
+        <div class="fl"><label>Stock item</label><select id="sr-item" onchange="srSet('item',this.value)"></select></div>
+        <div class="fl"><label>Source</label><select id="sr-src" onchange="srSet('src',this.value)"><option value="ALL">Small Construction + Site Ledger</option><option value="SC">Small Construction</option><option value="SITE">Site Ledger</option></select></div>
+        <div class="fl"><label>Sort</label><select id="sr-sort" onchange="srSet('sort',this.value)"><option value="stock">Stock list order</option><option value="out">அதிகம் வெளியே போனது</option><option value="amt">அதிக தொகை</option></select></div>
+        <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;text-transform:none;letter-spacing:0"><input type="checkbox" id="sr-moved" style="width:18px;height:18px" onchange="srSet('moved',this.checked)"> movement இருக்கிற items மட்டும்</label>
+        <button class="btn bg" style="padding:8px 14px" onclick="srExcel()">⬇ Excel</button>
+      </div>
+      <div id="sr-out"></div>
+      <div id="sr-detail"></div>
     </div>
     <div id="dash-money"></div>
     <div id="dash-items"></div>
@@ -1896,6 +1919,32 @@ function __lostFromNotes(notes){
   }
   return lost;
 }
+// Pieces of one Return bill that were written off as LOST, per product. missingLog (structured, follows a rename) is the
+// source. Only entries older than missingLog are read from the note text, matched against the bill's own item names so
+// that names containing commas, dashes or brackets work too.
+function lostOnReturn(r){
+  var lost={}, gids={};
+  function add(n,q){ var k=String(n||'').trim().toLowerCase(); q=Number(q)||0; if(q>0) lost[k]=(lost[k]||0)+q; }
+  (r.missingLog||[]).forEach(function(e){ if(e.type==='fixed'){ add(e.product,e.qty); gids[e.gid]=1; } });
+  var notes=String(r.notes||''), starts=[], re=/\[(Marked LOST — fixed charge ₹[\d.]+|Restored — rent ₹[\d.]+ for \d+d \(dispatch → [^)]*\))( \[PAID ON THE SPOT\])?: /g, m;
+  while((m=re.exec(notes))) starts.push({lost:m[1].indexOf('Marked LOST')===0, at:m.index, body:re.lastIndex});
+  var groups=starts.map(function(g,i){ return {lost:g.lost, text:notes.slice(g.body, i+1<starts.length?starts[i+1].at:notes.length)}; }).filter(function(g){ return g.lost; });
+  var older=Math.max(0, groups.length-Object.keys(gids).length);   // the newest groups are already in missingLog
+  var names=(r.items||[]).map(function(i){ return String(i.product||'').trim().toLowerCase(); }).filter(Boolean).sort(function(a,b){ return b.length-a.length; });
+  groups.slice(0,older).forEach(function(g){
+    var rest=g.text.toLowerCase();
+    for(var more=true; more;){
+      more=false;
+      for(var i=0;i<names.length;i++){
+        if(rest.indexOf(names[i]+'×')!==0) continue;
+        var q=/^\d+(\.\d+)?/.exec(rest.slice(names[i].length+1)); if(!q) continue;
+        add(names[i],q[0]); rest=rest.slice(names[i].length+1+q[0].length); if(rest.indexOf(', ')===0){ rest=rest.slice(2); more=true; }
+        break;
+      }
+    }
+  });
+  return lost;
+}
 function stockFromRecords(){
   var map=new Map(), orphans={};
   function acc(name,group,field,q){
@@ -1907,7 +1956,7 @@ function stockFromRecords(){
   }
   (DB.sales||[]).forEach(function(x){ (x.items||[]).forEach(function(i){ acc(i.product,i.group_type,'out',i.qty); }); });
   (DB.returns||[]).forEach(function(x){
-    var lost=__lostFromNotes(x.notes);   // pieces written off as LOST were never put back into stock
+    var lost=lostOnReturn(x);   // pieces written off as LOST were never put back into stock
     (x.items||[]).forEach(function(i){ var k=String(i.product||'').trim().toLowerCase(), q=Number(i.qty)||0, l=Math.min(q,lost[k]||0); if(l) lost[k]-=l; acc(i.product,i.group_type,'inn',q-l); });
   });
   (DB.sites||[]).forEach(function(st){
@@ -2073,7 +2122,7 @@ function apiGetPending(){
   var refRows = DB.returns.filter(function(r){ return (Number(r.final_balance)||0)<0; })
     .sort(function(a,b){return (a.final_balance||0)-(b.final_balance||0);});
   var disp = sRows.map(function(r){
-    return {billNo:r.bill_no,customer:r.customer,phone:r.phone,balance:Number(r.balance)||0,inDate:r.in_date,outDate:r.out_date,total:r.total,advance:r.advance,type:'DISPATCH',overdue:!!(r.in_date && new Date(r.in_date)<now)};
+    return {billNo:r.bill_no,customer:r.customer,phone:r.phone,balance:Number(r.balance)||0,inDate:r.in_date,outDate:r.out_date,total:r.total,advance:r.advance,type:'DISPATCH',overdue:!!(r.in_date && toISODate(r.in_date)<td())};
   });
   var ret = rRows.map(function(r){
     return {billNo:r.return_bill_no,refBill:r.original_bill_no,customer:r.customer,phone:r.phone,balance:Number(r.final_balance)||0,inDate:r.return_date,type:'RETURN',overdue:true};
@@ -2103,17 +2152,18 @@ function apiAddOrder(data){
   // limits quantity to available stock, but re-checking here means a bad
   // or stale value can never push out_qty past what's actually on hand.
   var stockAll = getStockData('MAIN').concat(getStockData('SUB'));
-  var short=[];
+  var short=[], asked={};
   items = items.filter(function(it){ return (Number(it.qty)||0)>0; }).map(function(it){
     var s = stockAll.find(function(x){ return x.name.trim().toLowerCase()===(it.name||'').trim().toLowerCase(); });
     var avail = s ? s.available : (Number(it.qty)||0);
-    if((Number(it.qty)||0)>avail) short.push(it.name+' (only '+avail+' in stock)');
+    var k=(it.name||'').trim().toLowerCase(); asked[k]=(asked[k]||0)+(Number(it.qty)||0);
+    if(asked[k]>avail) short.push(it.name+' (only '+avail+' in stock)');
     return Object.assign({}, it, { amount: calcItemAmount(Number(it.qty)||0, Number(data.days)||1, Number(it.price)||0, Number(it.monthPrice)||0, it.calcType==='monthly'?'monthly':'daily') });
   });
   if(short.length) return {status:'error', message:'Not enough stock: '+short.join(', ')};
   if(!items.length) return {status:'error', message:'No items on this bill'};
   var sale = {
-    id: DB._sid++, bill_no:data.billNo, customer:data.customer, phone:data.phone, address:data.address||'',
+    show: vbNewShow(), id: DB._sid++, bill_no:data.billNo, customer:data.customer, phone:data.phone, address:data.address||'',
     sheet_type:data.sheetType||'MAIN', out_date:data.outDate||'', in_date:data.inDate||'',
     days:Number(data.days)||0, months:Number(data.months)||0,
     advance:Number(data.advance)||0, balance:Number(data.balance)||0, total:Number(data.total)||0, loading:Math.max(0,Number(data.loading)||0),
@@ -2134,14 +2184,15 @@ function apiAddReturn(data){
   // Never accept more pieces back than are actually still out on that bill.
   var o = billOutstanding(data.originalBillNo);
   if(o){
+    var asked={};
     for(var i=0;i<items.length;i++){
-      var rec=o.map[(items[i].name||'').trim().toLowerCase()];
-      var q=Number(items[i].qty)||0;
-      if(q>0 && (!rec || q>rec.outstanding)) return {status:'error', message:'Return qty for "'+items[i].name+'" is more than pending ('+(rec?rec.outstanding:0)+' pcs)'};
+      var k=(items[i].name||'').trim().toLowerCase(), rec=o.map[k];
+      var q=Number(items[i].qty)||0; asked[k]=(asked[k]||0)+q;
+      if(q>0 && (!rec || asked[k]>rec.outstanding)) return {status:'error', message:'Return qty for "'+items[i].name+'" is more than pending ('+(rec?rec.outstanding:0)+' pcs)'};
     }
   }
   var ret = {
-    id: DB._rid++, return_bill_no:data.returnBillNo, original_bill_no:data.originalBillNo,
+    show: vbNewShow(), id: DB._rid++, return_bill_no:data.returnBillNo, original_bill_no:data.originalBillNo,
     customer:data.customer, phone:data.phone, return_date: data.returnDate || new Date().toISOString(),
     actual_days:Number(data.actualDays)||0, actual_months:Number(data.actualMonths)||0,
     total_rental:Number(data.totalRental)||0, loading:Math.max(0,Number(data.loading)||0), unloading:Math.max(0,Number(data.unloading)||0), damage:Math.max(0,Number(data.damage)||0), discount:Math.max(0,Number(data.discount)||0), extra:Math.max(0,Number(data.extra)||0), extra_note:String(data.extraNote||'').trim(), less:Math.max(0,Number(data.less)||0), extra2:Math.max(0,Number(data.extra2)||0), extra2_note:String(data.extra2Note||'').trim(), vrent:Math.max(0,Number(data.vrent)||0), vrent_contact:String(data.vrentContact||''), vrent_show:data.vrentShow!==false, prev_pending:Math.max(0,Math.round(Number(data.prevPending)||0)), prev_pending_mode:String(data.prevPendingMode||''), prev_advance:Number(data.prevAdvance)||0,
@@ -2441,19 +2492,21 @@ function computeSiteTotals(site,asOf){
   var adjRows=[];
   (site.outBatches||[]).forEach(function(b){
     var dv=Number(b.discount)||0, xv=Number(b.extra)||0;
-    if(dv>0) adjRows.push({type:'DISCOUNT',amount:dv,note:b.discountNote||'',date:b.date});
-    if(xv>0) adjRows.push({type:'EXTRA',amount:xv,note:b.extraNote||'',date:b.date});
+    var sd=(b.show||{}).disc, sa=(b.show||{}).add;
+    if(dv>0) adjRows.push({type:'DISCOUNT',show:sd===true,amount:dv,note:b.discountNote||'',date:b.date});
+    if(xv>0) adjRows.push({type:'EXTRA',show:sa===true,amount:xv,note:b.extraNote||'',date:b.date});
     var lv2=Number(b.less)||0, xv2=Number(b.extra2)||0;
-    if(lv2>0) adjRows.push({type:'DISCOUNT',show:true,amount:lv2,note:'',date:b.date});
-    if(xv2>0) adjRows.push({type:'EXTRA',show:true,amount:xv2,note:b.extra2Note||'',date:b.date});
+    if(lv2>0) adjRows.push({type:'DISCOUNT',show:sd!==false,amount:lv2,note:'',date:b.date});
+    if(xv2>0) adjRows.push({type:'EXTRA',show:sa!==false,amount:xv2,note:b.extra2Note||'',date:b.date});
   });
   (site.inBatches||[]).forEach(function(b){
     var dv=Number(b.discount)||0, xv=Number(b.extra)||0;
-    if(dv>0) adjRows.push({type:'DISCOUNT',amount:dv,note:b.discountNote||'',date:b.date});
-    if(xv>0) adjRows.push({type:'EXTRA',amount:xv,note:b.extraNote||'',date:b.date});
+    var sd=(b.show||{}).disc, sa=(b.show||{}).add;
+    if(dv>0) adjRows.push({type:'DISCOUNT',show:sd===true,amount:dv,note:b.discountNote||'',date:b.date});
+    if(xv>0) adjRows.push({type:'EXTRA',show:sa===true,amount:xv,note:b.extraNote||'',date:b.date});
     var lv2=Number(b.less)||0, xv2=Number(b.extra2)||0;
-    if(lv2>0) adjRows.push({type:'DISCOUNT',show:true,amount:lv2,note:'',date:b.date});
-    if(xv2>0) adjRows.push({type:'EXTRA',show:true,amount:xv2,note:b.extra2Note||'',date:b.date});
+    if(lv2>0) adjRows.push({type:'DISCOUNT',show:sd!==false,amount:lv2,note:'',date:b.date});
+    if(xv2>0) adjRows.push({type:'EXTRA',show:sa!==false,amount:xv2,note:b.extra2Note||'',date:b.date});
   });
   (site.adjustments||[]).forEach(function(a){
     var av=Number(a.amount)||0; if(!(av>0)) return;
@@ -2561,13 +2614,16 @@ function apiAddSiteOut(siteId,date,items,expectedReturn,loading,extra,discount,e
   if(site.status!=='OPEN') return {status:'error', message:'Site is closed'};
   if(!items||!items.length) return {status:'error', message:'No items'};
   var stockAll = getStockData('MAIN').concat(getStockData('SUB'));
+  var used={};
   var clamped = items.map(function(it){
-    var s = stockAll.find(function(x){ return x.name.trim().toLowerCase()===(it.name||'').trim().toLowerCase(); });
-    var avail = s ? s.available : 0;
-    return Object.assign({}, it, { qty: Math.max(0, Math.min(Number(it.qty)||0, avail)) });
+    var k=(it.name||'').trim().toLowerCase();
+    var s = stockAll.find(function(x){ return x.name.trim().toLowerCase()===k; });
+    var avail = Math.max(0,(s ? s.available : 0)-(used[k]||0));
+    var q = Math.max(0, Math.min(Number(it.qty)||0, avail)); used[k]=(used[k]||0)+q;
+    return Object.assign({}, it, { qty: q });
   }).filter(function(it){ return it.qty>0; });
   if(!clamped.length) return {status:'error', message:'Nothing to dispatch (exceeds available stock)'};
-  site.outBatches.push({
+  site.outBatches.push({show:vbNewShow(), 
     id:(site.outBatches.length+1), date:date||td(), expected_return:expectedReturn||'', loading:Math.max(0,Number(loading)||0),
     extra:Math.max(0,Number(extra)||0), discount:Math.max(0,Number(discount)||0), extraNote:String(extraNote||'').trim(), less:Math.max(0,Number(less)||0), extra2:Math.max(0,Number(extra2)||0), extra2Note:String(extra2Note||'').trim(),
     items: clamped.map(function(it){ var ct=it.calcType==='monthly'?'monthly':'daily'; return {product:it.name, qty:Number(it.qty)||0, price:Number(it.price)||0, month_price:Number(it.monthPrice)||0, calc_type:ct, group:it.group||'MAIN'}; })
@@ -2597,6 +2653,7 @@ function apiAddSiteIn(siteId,date,items,payment,note,damage,unloading,discount,e
     var pend = prod ? prod.pending : 0;
     var q = Math.min(Number(it.qty)||0, pend);
     if(q<=0) return;
+    prod.pending-=q;   // a second line of the same product can only take what is left
     var remain=q;
     while(remain>0 && prod.lots.length){
       var lot=prod.lots[0];
@@ -2609,7 +2666,7 @@ function apiAddSiteIn(siteId,date,items,payment,note,damage,unloading,discount,e
     clamped.push({name:it.name, qty:q, group:it.group||'MAIN'});
   });
   if(!clamped.length) return {status:'error', message:'Nothing to return (already fully returned or invalid quantities)'};
-  site.inBatches.push({
+  site.inBatches.push({show:vbNewShow(), 
     id:(site.inBatches.length+1), date:retDate, note:note||'', payment:Number(payment)||0, damage:Math.max(0,Number(damage)||0), unloading:Math.max(0,Number(unloading)||0),
     discount:Math.max(0,Number(discount)||0), extra:Math.max(0,Number(extra)||0), extraNote:String(extraNote||'').trim(), less:Math.max(0,Number(less)||0), extra2:Math.max(0,Number(extra2)||0), extra2Note:String(extra2Note||'').trim(),
     rentCharged: Math.round(rentCharged),
@@ -2726,12 +2783,14 @@ function toISODate(v){
   if(!v) return '';
   v=String(v).trim();
   if(!v) return '';
+  // A saved time-stamp ending in Z / +hh:mm is in UTC: use the LOCAL day (in India, 12:00-5:30 AM is still the previous day in UTC).
+  if(/^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:?\d{2})$/.test(v)){ var z=new Date(v); if(!isNaN(z.getTime())) return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0'); }
   // already yyyy-mm-dd (optionally with a time part)
   var m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if(m) return m[1]+'-'+m[2]+'-'+m[3];
   // dd-mm-yyyy or dd/mm/yyyy
   m=v.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-  if(m) return m[3]+'-'+String(m[1]).padStart(2,'0')+'-'+String(m[2]).padStart(2,'0');
+  if(m) return m[3]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');
   // fallback: let the browser parse it (covers ISO datetimes, timestamps, etc.)
   var d=new Date(v);
   if(!isNaN(d.getTime())) return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -2828,11 +2887,20 @@ function computeSiteDueAlerts(days,now){
     var candidates=(site.outBatches||[]).filter(function(b){ return b.expected_return; });
     if(!candidates.length) return;
     var totals=computeSiteTotals(site);
+    // Returns clear the OLDEST batch first, so what is still pending belongs to the newest batches.
+    var left={}, pendingOf={};
+    Object.keys(totals.byProduct).forEach(function(k){ left[k]=Number(totals.byProduct[k].pending)||0; });
+    (site.outBatches||[]).map(function(b,i){ return {b:b,i:i}; })
+      .sort(function(x,y){ return String(toISODate(y.b.date)).localeCompare(String(toISODate(x.b.date))) || y.i-x.i; })
+      .forEach(function(x){
+        pendingOf[x.i]=(x.b.items||[]).reduce(function(sum,it){
+          var k=(it.product||'').trim().toLowerCase(), q=Math.min(left[k]||0, Number(it.qty)||0);
+          if(q>0) left[k]-=q;
+          return sum+q;
+        },0);
+      });
     candidates.forEach(function(b){
-      var batchPending=(b.items||[]).reduce(function(sum,it){
-        var p=totals.byProduct[(it.product||'').trim().toLowerCase()];
-        return sum + (p ? Math.min(p.pending, it.qty) : 0);
-      },0);
+      var batchPending=pendingOf[site.outBatches.indexOf(b)]||0;
       if(batchPending<=0) return;
       var daysLeft=Math.round((new Date(b.expected_return)-now)/86400000);
       if(daysLeft<=days){
@@ -2891,15 +2959,15 @@ function renderAlertPanel(){
     var lbl= od ? ('🔴 Overdue by '+Math.abs(p.daysLeft)+' day(s)') : (p.daysLeft===0 ? '🟠 Due today' : ('🟡 Due in '+p.daysLeft+' day(s)'));
     if(p.kind==='SITE'){
       return '<div class="alert-item'+(od?' od':'')+'">'+
-        '<div style="font-weight:800">🏗️ '+p.billNo+' — '+p.customer+'</div>'+
-        '<div style="color:var(--mu)">📞 '+p.phone+' &nbsp; 📦 '+p.pendingQty+' pc(s) pending</div>'+
+        '<div style="font-weight:800">🏗️ '+p.billNo+' — '+esc(p.customer)+'</div>'+
+        '<div style="color:var(--mu)">📞 '+esc(p.phone)+' &nbsp; 📦 '+p.pendingQty+' pc(s) pending</div>'+
         '<div style="margin-top:4px">'+lbl+' &nbsp; <span style="color:var(--mu)">('+fdt(p.inDate)+')</span></div>'+
         '<button class="btn bo" style="margin-top:6px;padding:5px 9px;font-size:11px" onclick="swMain(\'sites\');openSite('+p.siteId+');toggleAlertPanel();">👁 View Site</button>'+
         '</div>';
     }
     return '<div class="alert-item'+(od?' od':'')+'">'+
-      '<div style="font-weight:800">👤 '+p.customer+'</div>'+
-      '<div style="color:var(--mu)">🧾 '+p.billNo+' &nbsp; 📞 '+p.phone+(p.pendingQty?' &nbsp; 📦 '+p.pendingQty+' pc(s)':'')+'</div>'+
+      '<div style="font-weight:800">👤 '+esc(p.customer)+'</div>'+
+      '<div style="color:var(--mu)">🧾 '+p.billNo+' &nbsp; 📞 '+esc(p.phone)+(p.pendingQty?' &nbsp; 📦 '+p.pendingQty+' pc(s)':'')+'</div>'+
       '<div style="margin-top:4px">'+lbl+' &nbsp; <span style="color:var(--mu)">('+fdt(p.inDate)+')</span></div>'+
       '</div>';
   }).join('');
@@ -3009,7 +3077,7 @@ function renderStockGrid(targetId, allStock){
     var pct=s.total>0?s.available/s.total:1;
     var cls=pct>0.5?'':pct>0.2?'mid':'low';
     return '<div class="sc">'+
-      '<div class="sc-name">'+s.name+'</div>'+
+      '<div class="sc-name">'+esc(s.name)+'</div>'+
       '<div class="sc-avail '+cls+'">'+s.available+' <span style="font-size:12px;font-weight:400">pcs</span></div>'+
       '<div class="sc-meta" style="margin-top:4px">Total: '+s.total+' pcs</div>'+
       (s.out>0?'<div style="font-size:11px;color:var(--er);margin-top:2px">⬆ Out now: '+s.out+' pcs</div>':'')+
@@ -3039,6 +3107,7 @@ function addStockItem(){
   if(!name){ toast('⚠ Enter product name'); return; }
   var tbl = group==='SUB' ? DB.invSub : DB.invMain;
   if(findInvRow(tbl, name)){ toast('⚠ This product already exists in that inventory'); return; }
+  if(findInvRow(DB.invMain.concat(DB.invSub), name)){ toast('⚠ This product name is already in the other stock list (Main / Sub). Use a different name'); return; }
   tbl.push({id:nextInvId(), product:name.trim(), total_stock:Math.max(0,total), in_qty:0, out_qty:0});
   saveDB();
   ['st-name','st-total'].forEach(function(id){ if(el(id)) el(id).value=''; });
@@ -3146,7 +3215,7 @@ function buildD(){
     var tr=document.createElement('tr');
     tr.innerHTML=
       '<td style="color:var(--mu)">'+(i+1)+'</td>'+
-      '<td><strong>'+p.name+'</strong></td>'+
+      '<td><strong>'+esc(p.name)+'</strong></td>'+
       '<td><span class="badge '+(p.stock>10?'b-ok':'b-lo')+'">'+p.stock+' pcs</span></td>'+
       '<td><input type="number" min="0" id="dp-'+p.id+'" placeholder="Rate/day" style="text-align:center" oninput="autoMonthRate(\'dp-\',\'dmp-\',\''+p.id+'\');calcD()"></td>'+
       '<td><select id="dct-'+p.id+'" onchange="calcD()" ><option value="daily">Daily</option><option value="monthly">1 Month + Extra Days</option></select></td>'+
@@ -3214,7 +3283,7 @@ function buildR(){
     var tr=document.createElement('tr');
     tr.innerHTML=
       '<td style="color:var(--mu)">'+(i+1)+'</td>'+
-      '<td><strong>'+p.name+'</strong></td>'+
+      '<td><strong>'+esc(p.name)+'</strong></td>'+
       '<td id="rd-'+p.id+'" style="color:var(--mu)">—</td>'+
       '<td><input type="number" min="0" id="rp-'+p.id+'" placeholder="Rate/day" style="text-align:center" oninput="autoMonthRate(\'rp-\',\'rmp-\',\''+p.id+'\');calcR()"></td>'+
       '<td><select id="rct-'+p.id+'" onchange="calcR()" ><option value="daily">Daily</option><option value="monthly">1 Month + Extra Days</option></select></td>'+
@@ -3535,7 +3604,7 @@ function renderSiteWorkspace(){
 
   var adjHist=(site.adjustments||[]).slice().reverse().map(function(a){
     var isD=a.type==='DISCOUNT';
-    return '<div class="doc-row" style="grid-template-columns:1fr auto"><div><strong>'+(isD?(a.show?'➖ Discount (on bill)':'➖ Less Amount (No on bill)'):(a.show?'➕ Additional Charge (on bill)':'➕ Additional Charge (No on bill)'))+' — '+fdt(a.date)+'</strong> — '+(isD?'− ':'')+'₹'+fmt(a.amount)+(a.note?'<br><em>'+esc(a.note)+'</em>':'')+'</div><button class="btn br" style="padding:3px 9px;font-size:11px" onclick="siteAdjDelete('+a.id+')">🗑</button></div>';
+    return '<div class="doc-row" style="grid-template-columns:1fr auto"><div><strong>'+(isD?'➖ Discount':'➕ Additional Charge')+' — '+fdt(a.date)+'</strong> — '+(isD?'− ':'')+'₹'+fmt(a.amount)+(a.note?'<br><em>'+esc(a.note)+'</em>':'')+'</div><button class="btn br" style="padding:3px 9px;font-size:11px" onclick="siteAdjDelete('+a.id+')">🗑</button></div>';
   }).join('');
   var missingHist = buildMissingHistorySection(site,t);
 
@@ -3552,17 +3621,15 @@ function renderSiteWorkspace(){
         (t.totalUnloading>0 ? '<div class="sr"><span>இறக்குக்கூலி (Unloading)</span><span style="font-weight:800">₹'+fmt(t.totalUnloading)+'</span></div>' : '')+
         (t.totalDamage>0 ? '<div class="sr"><span>சேதார தொகை (Damage)</span><span style="font-weight:800">₹'+fmt(t.totalDamage)+'</span></div>' : '')+
         (t.totalExtra>0 ? '<div class="sr"><span>கூடுதல் கட்டணம் (Additional Charge)</span><span style="font-weight:800">₹'+fmt(t.totalExtra)+'</span></div>' : '')+
-        (t.totalDiscount>0 ? '<div class="sr"><span>குறைவு தொகை (Less Amount)</span><span style="font-weight:800;color:#15803d">− ₹'+fmt(t.totalDiscount)+'</span></div>' : '')+
+        (t.totalDiscount>0 ? '<div class="sr"><span>தள்ளுபடி / குறைவு (Discount)</span><span style="font-weight:800;color:#15803d">− ₹'+fmt(t.totalDiscount)+'</span></div>' : '')+
         (t.totalMissingQty>0 ? '<div class="sr"><span style="color:var(--er)">⚠️ Missing (unresolved)</span><span style="color:var(--er)">'+t.totalMissingQty+' pcs — ₹'+fmt(t.totalMissingRentProvisional)+' running</span></div>' : '')+
         '<div class="sr"><span>Total Payments Collected</span><span style="color:green">₹'+fmt(t.totalPayments)+'</span></div>'+
         '<div class="sgrand"><span>Balance Due</span><span>₹'+fmt(t.balanceDue)+'</span></div>'+
       '</div>'+
       '<div class="acts">'+
         '<button class="btn bt" onclick="siteSettlePayment()">💳 Collect Payment / Advance</button>'+
-        '<button class="btn bo" onclick="siteAdjDialog(\'DISCOUNT\')">➖ Less Amount (No on bill)</button>'+
-        '<button class="btn bo" onclick="siteAdjDialog(\'LESS\')">➖ Discount (on bill)</button>'+
-        '<button class="btn bo" onclick="siteAdjDialog(\'EXTRA\')">➕ Additional Charge (No on bill)</button>'+
-        '<button class="btn bo" onclick="siteAdjDialog(\'EXTRA2\')">➕ Additional Charge (on bill)</button>'+
+        '<button class="btn bo" onclick="siteAdjDialog(\'DISCOUNT\')">➖ Discount / Less Amount</button>'+
+        '<button class="btn bo" onclick="siteAdjDialog(\'EXTRA\')">➕ Additional Charge</button>'+
         '<button class="btn bo" data-sn="'+esc(site.site_no)+'" onclick="moGoSite(this.dataset.sn)">📅 30-Day Rent Bills</button>'+
         '<button class="btn bo" onclick="viewSiteFullBill()">👁 View Full Site Bill</button>'+
         '<button class="btn bo" onclick="downloadSiteFullBill()">⬇ Download Full Site Bill (PDF)</button>'+'<button class="btn bo" onclick="printSiteFullBill()">🖨 Print Full Site Bill</button>'+closeBtn+
@@ -3581,10 +3648,8 @@ function renderSiteWorkspace(){
 '<div class="sr"><span>Duration</span><span id="so-sum-dur">Set return date above</span></div>'+
 '<div class="sr"><span>Total Rental Amount</span><span id="so-sum-total" style="color:var(--pri-d);font-weight:800;font-size:16px">₹ 0</span></div>'+
 '<div class="sr"><span>ஏற்றுக்கூலி — Loading Charge (Rs)</span><input type="number" id="so-loading" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteOut()"></div>'+
-'<div class="sr"><span>குறைவு தொகை — Less Amount (Rs) <small style="color:var(--mu)">· No on bill</small></span><input type="number" id="so-less" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteOut()"></div>'+
-'<div class="sr"><span>தள்ளுபடி — Discount (Rs) <small style="color:var(--mu)">· on bill</small></span><input type="number" id="so-lessb" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteOut()"></div>'+
-'<div class="sr"><span>கூடுதல் கட்டணம் — Additional Charge (Rs) <small style="color:var(--mu)">· No on bill</small></span><input type="number" id="so-extra" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteOut()"></div>'+
-'<div class="sr"><span>கூடுதல் கட்டணம் 2 — Additional Charge (Rs) <small style="color:var(--mu)">· on bill</small></span><input type="number" id="so-extra2" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteOut()"></div>'+
+'<div class="sr"><span>தள்ளுபடி / குறைவு தொகை — Discount (Rs)</span><input type="number" id="so-less" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteOut()"></div>'+
+'<div class="sr"><span>கூடுதல் கட்டணம் — Additional Charge (Rs)</span><input type="number" id="so-extra" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteOut()"></div>'+
 '<div class="sr"><span>🚚 வண்டி வாடகை — Vehicle Rent (Rs) <small style="color:var(--mu)">· separate, not company income</small></span><input type="number" id="so-vrent" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteOut()"></div>'+
 '<div class="sr"><span>Vehicle / Contact</span><select id="so-vcon" style="width:140px;padding:8px 6px">'+vehOptsHTML()+'</select></div>'+
 '<div class="sr"><span>Vehicle rent-ai bill-la kaattu <small style="color:var(--mu)">(ON = Total-la serum · OFF = bill-la varaadhu)</small></span><input type="checkbox" id="so-vshow" checked style="width:22px;height:22px" onchange="previewSiteOut()"></div>'+ppHTML('so',false,'auto',0)+
@@ -3607,10 +3672,8 @@ function renderSiteWorkspace(){
 '<div class="box" style="margin-top:12px"><div class="bh t">💳 Payment Settlement</div><div class="sb">'+
 '<div class="sr"><span>இறக்குக்கூலி — Unloading Charge (Rs)</span><input type="number" id="si-unloading" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteIn()"></div>'+
 '<div class="sr"><span>சேதார தொகை — Damage Charge (Rs)</span><input type="number" id="si-damage" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteIn()"></div>'+
-'<div class="sr"><span>குறைவு தொகை — Less Amount (Rs) <small style="color:var(--mu)">· No on bill</small></span><input type="number" id="si-disc" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteIn()"></div>'+
-'<div class="sr"><span>தள்ளுபடி — Discount (Rs) <small style="color:var(--mu)">· on bill</small></span><input type="number" id="si-lessb" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteIn()"></div>'+
-'<div class="sr"><span>கூடுதல் கட்டணம் — Additional Charge (Rs) <small style="color:var(--mu)">· No on bill</small></span><input type="number" id="si-extra" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteIn()"></div>'+
-'<div class="sr"><span>கூடுதல் கட்டணம் 2 — Additional Charge (Rs) <small style="color:var(--mu)">· on bill</small></span><input type="number" id="si-extra2" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteIn()"></div>'+
+'<div class="sr"><span>தள்ளுபடி / குறைவு தொகை — Discount (Rs)</span><input type="number" id="si-disc" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteIn()"></div>'+
+'<div class="sr"><span>கூடுதல் கட்டணம் — Additional Charge (Rs)</span><input type="number" id="si-extra" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteIn()"></div>'+
 '<div class="sr"><span>🚚 வண்டி வாடகை — Vehicle Rent (Rs) <small style="color:var(--mu)">· separate, not company income</small></span><input type="number" id="si-vrent" style="width:140px;text-align:right;padding:8px 10px" placeholder="0" min="0" oninput="previewSiteIn()"></div>'+
 '<div class="sr"><span>Vehicle / Contact</span><select id="si-vcon" style="width:140px;padding:8px 6px">'+vehOptsHTML()+'</select></div>'+
 '<div class="sr"><span>Vehicle rent-ai bill-la kaattu <small style="color:var(--mu)">(ON = Total-la serum · OFF = bill-la varaadhu)</small></span><input type="checkbox" id="si-vshow" checked style="width:22px;height:22px" onchange="previewSiteIn()"></div>'+ppHTML('si',false,'auto',0)+
@@ -3774,9 +3837,7 @@ function previewSiteOut(){
     '<div class="sr"><span>Items in This Batch</span><span style="font-weight:800">'+totalQty+' pcs</span></div>'+
     ''+
     (extraNow>0 ? '<div class="sr"><span>கூடுதல் கட்டணம் — this batch</span><span style="font-weight:800">₹'+fmt(extraNow)+'</span></div>' : '')+
-    (lessNow>0 ? '<div class="sr"><span>குறைவு தொகை (Less Amount) — this batch</span><span style="font-weight:800;color:#15803d">− ₹'+fmt(lessNow)+'</span></div>' : '')+
-    (extra2Now>0 ? '<div class="sr"><span>கூடுதல் கட்டணம் 2 — this batch</span><span style="font-weight:800">₹'+fmt(extra2Now)+'</span></div>' : '')+
-    (lessB>0 ? '<div class="sr"><span>தள்ளுபடி (Discount) — this batch</span><span style="font-weight:800;color:#15803d">− ₹'+fmt(lessB)+'</span></div>' : '')+
+    (lessNow>0 ? '<div class="sr"><span>தள்ளுபடி / குறைவு (Discount) — this batch</span><span style="font-weight:800;color:#15803d">− ₹'+fmt(lessNow)+'</span></div>' : '')+
     (loadingNow>0 ? '<div class="sr"><span>ஏற்றுக்கூலி — this batch</span><span style="font-weight:800">₹'+fmt(loadingNow)+'</span></div>' : '')+
     '<div class="sr"><span>Total Rent After This Batch'+rtxt+'</span><span style="font-weight:800">₹'+fmt(t.grandRent)+'</span></div>'+
     (t.totalLoading>0 ? '<div class="sr"><span>ஏற்றுக்கூலி (Loading)</span><span style="font-weight:800">₹'+fmt(t.totalLoading)+'</span></div>' : '')+
@@ -3822,7 +3883,7 @@ function previewSiteIn(){
     (after.totalUnloading>0 ? '<div class="sr"><span>இறக்குக்கூலி (Unloading)</span><span style="font-weight:800">₹'+fmt(after.totalUnloading)+'</span></div>' : '')+
     (after.totalDamage>0 ? '<div class="sr"><span>சேதார தொகை (Damage)</span><span style="font-weight:800">₹'+fmt(after.totalDamage)+'</span></div>' : '')+
     (after.totalExtra>0 ? '<div class="sr"><span>கூடுதல் கட்டணம் (Additional)</span><span style="font-weight:800">₹'+fmt(after.totalExtra)+'</span></div>' : '')+
-    (after.totalDiscount>0 ? '<div class="sr"><span>குறைவு தொகை (Less Amount)</span><span style="font-weight:800;color:#15803d">− ₹'+fmt(after.totalDiscount)+'</span></div>' : '')+
+    (after.totalDiscount>0 ? '<div class="sr"><span>தள்ளுபடி / குறைவு (Discount)</span><span style="font-weight:800;color:#15803d">− ₹'+fmt(after.totalDiscount)+'</span></div>' : '')+
     '<div class="sgrand"><span>Balance Due After This Return</span><span>₹'+fmt(after.balanceDue)+'</span></div>'+
   '</div>';
 }
@@ -4098,7 +4159,7 @@ function renderAllSitesBillsReturns(){
 function viewSiteFullBill(){
   var site=findSiteById(curSiteId); if(!site){ toast('⚠ Open a site first'); return; }
   var t=computeSiteTotals(site);
-  el('bill-content').innerHTML=vbRentSwitch()+ppSiteHTML(site)+vbSheetPreview(vbSiteOpts(site,t));
+  el('bill-content').innerHTML=ppSiteHTML(site)+vbSheetPreview(vbSiteOpts(site,t,true));
   curMode='sitefull';
   el('bill-modal').style.display='block';
 }
@@ -4264,7 +4325,7 @@ function vbMissingOpts(site){
   });
   var outs=list.map(function(m){ return m.sourceDate; }).sort();
   var a=vbSplitAddr(site.address);
-  return {tag:'காணவில்லை / இழந்த பொருட்கள் பில்', no:site.site_no, rendDate:vbDateTxt(outs[0]), retDate:'',
+  return {showKey:site.site_no+'|miss', tag:'காணவில்லை / இழந்த பொருட்கள் பில்', no:site.site_no, rendDate:vbDateTxt(outs[0]), retDate:'',
     toName:site.customer, toPhone:site.phone, siteLines:[a[0],a[1],a[2]], colHead:VB_L.head, items:items,
     tail:[{label:VB_L.total, value:Math.round(total), bold:true, color:'#c4161c'}]};
 }
@@ -4387,8 +4448,8 @@ function updateMissResolvePreview(id,sourceDate,qty,price){
 }
 function siteAdjDialog(type){
   var site=findSiteById(curSiteId); if(!site) return;
-  var isD=(type==='DISCOUNT'||type==='LESS'), isShow=(type==='LESS'||type==='EXTRA2');
-  hrDialog((isD?(isShow?'➖ Discount (on bill) — ':'➖ Less Amount (No on bill) — '):(isShow?'➕ Additional Charge (on bill) — ':'➕ Additional Charge (No on bill) — '))+site.site_no,[
+  var isD=(type==='DISCOUNT');
+  hrDialog((isD?'➖ Discount / Less Amount — ':'➕ Additional Charge — ')+site.site_no,[
     {id:'d',label:'Date',type:'date',value:td()},
     {id:'a',label:'Amount (₹) *',type:'number',min:0,value:''},
     {id:'n',label:isD?'Reason (optional)':'Charge for (shown on the bill) e.g. Transport',value:'',full:true}
@@ -4396,9 +4457,9 @@ function siteAdjDialog(type){
     var amt=round2(v.a); if(!(amt>0)) return 'Valid amount போடுங்க';
     site.adjustments=site.adjustments||[];
     var nid=site.adjustments.reduce(function(m,x){ return Math.max(m,Number(x.id)||0); },0)+1;
-    site.adjustments.push({id:nid,type:isD?'DISCOUNT':'EXTRA',show:isShow,amount:amt,note:String(v.n||'').trim(),date:toISODate(v.d)||td(),ts:new Date().toISOString()});
+    site.adjustments.push({id:nid,type:isD?'DISCOUNT':'EXTRA',show:vbNewShow()[isD?'disc':'add'],amount:amt,note:String(v.n||'').trim(),date:toISODate(v.d)||td(),ts:new Date().toISOString()});
     auditLog(isD?'SITE_DISCOUNT':'SITE_EXTRA_CHARGE',site.customer+' · '+site.site_no+' · ₹'+amt,site.site_no);
-    saveDB(); toast('✅ '+(isD?(isShow?'Discount':'Less amount'):'Additional charge')+' added'); renderSiteWorkspace();
+    saveDB(); toast('✅ '+(isD?'Discount':'Additional charge')+' added'); renderSiteWorkspace();
   });
 }
 function siteAdjDelete(id){
@@ -4799,7 +4860,7 @@ function scMissingOpts(b){
     rows.push({qty:m.missing,name:m.name,detail:'⚠ காணவில்லை · '+siteLineDetail(b.outDate,'',Number(m.price)||0,d,true,m),amt:a}); total+=a;
   });
   var ad=vbSplitAddr(orig?orig.address:'');
-  return {tag:'காணவில்லை / இழந்த பொருட்கள் பில்', no:b.returnBillNo, rendDate:vbDateTxt(b.outDate), retDate:vbDateTxt(b.returnDate),
+  return {showKey:b.returnBillNo+'|miss', tag:'காணவில்லை / இழந்த பொருட்கள் பில்', no:b.returnBillNo, rendDate:vbDateTxt(b.outDate), retDate:vbDateTxt(b.returnDate),
     toName:b.customer, toPhone:b.phone, siteLines:scSiteLines(b), colHead:VB_L.head, items:rows,
     tail:[{label:VB_L.total, value:Math.round(total), bold:true, color:'#c4161c'}]};
 }
@@ -4835,17 +4896,17 @@ function vbBillOpts(b,isR){
     var grand=Math.max(0,(Number(b.total)||0)+loading+ext+ex2+vrIn-dsc-lsB);
     tail.push({label:VB_L.loading, value:loading>0?loading:''});
     tail.push({label:VB_L.damage, value:''});
-    if(ext>0) tail.push({label:vbAddlLabel(b.extraNote), value:ext, adj:true});
-    if(ex2>0) tail.push({label:vbAddlLabel(b.extra2Note), value:ex2});
-    if(dsc>0) tail.push({label:VB_L.discount, value:dsc, adj:true});
-    if(lsB>0) tail.push({label:VB_L.less, value:lsB});
+    if(ext>0) tail.push({label:vbAddlLabel(b.extraNote), value:ext, adj:true, kind:'add'});
+    if(ex2>0) tail.push({label:vbAddlLabel(b.extra2Note), value:ex2, kind:'add'});
+    if(dsc>0) tail.push({label:VB_L.less, value:dsc, adj:true, kind:'disc'});
+    if(lsB>0) tail.push({label:VB_L.less, value:lsB, kind:'disc'});
     if(vrIn>0) tail.push({label:VB_L.vrent, value:vrIn});
     tail.push({label:VB_L.total, value:grand, bold:true});
     var colD=Number(b.collected)||0;
     if((Number(b.advance)||0)>0) tail.push({label:VB_L.adv, value:Number(b.advance)});
     if(colD>0) tail.push({label:VB_L.partial, value:colD});          // payments collected after dispatch
     if((Number(b.advance)||0)>0||colD>0) tail.push({label:VB_L.bal, value:Number(b.balance)||0, bold:true, color:'#c4161c'});
-    return {tag:VB_L.tagOut, badge:(ctOf(b)==='monthly'||(b.items||[]).some(function(i){ return ctOf(i)==='monthly'; }))?'(1 Month + Extra Days)':'', no:b.billNo, rendDate:vbDateTxt(b.outDate), retDate:vbDateTxt(b.inDate),
+    return {showKey:b.billNo, tag:VB_L.tagOut, badge:(ctOf(b)==='monthly'||(b.items||[]).some(function(i){ return ctOf(i)==='monthly'; }))?'(1 Month + Extra Days)':'', no:b.billNo, rendDate:vbDateTxt(b.outDate), retDate:vbDateTxt(b.inDate),
       toName:b.customer, toPhone:b.phone, siteLines:[a[0],a[1],a[2]], colHead:daysNum?VB_L.head:VB_L.headDay,
       items:items, tail:tail};
   }
@@ -4865,17 +4926,17 @@ function vbBillOpts(b,isR){
   tail.push({label:VB_L.damage, value:dmg>0?dmg:''});
   if(mchg>0) tail.push({label:'காணவில்லை / இழப்பு :', value:mchg});
   var xd=Math.max(0,Number(b.discount)||0), xe=Math.max(0,Number(b.extra)||0), xl=Math.max(0,Number(b.less)||0), xe2=Math.max(0,Number(b.extra2)||0);
-  if(xe>0) tail.push({label:vbAddlLabel(b.extraNote), value:xe, addl:true, adj:true});
-  if(xe2>0) tail.push({label:vbAddlLabel(b.extra2Note), value:xe2, addl:true});
-  if(xd>0) tail.push({label:VB_L.discount, value:xd, adj:true});
-  if(xl>0) tail.push({label:VB_L.less, value:xl});
+  if(xe>0) tail.push({label:vbAddlLabel(b.extraNote), value:xe, addl:true, adj:true, kind:'add'});
+  if(xe2>0) tail.push({label:vbAddlLabel(b.extra2Note), value:xe2, addl:true, kind:'add'});
+  if(xd>0) tail.push({label:VB_L.less, value:xd, adj:true, kind:'disc'});
+  if(xl>0) tail.push({label:VB_L.less, value:xl, kind:'disc'});
   var vrIn=((Number(b.vrent)||0)>0&&b.vrentShow!==false)?Number(b.vrent):0;
   if(vrIn>0) tail.push({label:VB_L.vrent, value:vrIn});
   tail.push({label:VB_L.total, value:Math.max(0,tr+loading+unl+dmg+mchg+xe+xe2+vrIn-xd-xl), bold:true});
   if(b.isSite){
     // site ledger return receipt: the running site balance is on the site statement
     tail.push({label:VB_L.extra, value:Number(b.additionalPay)||0});
-    return {tag:VB_L.tagIn, badge:((b.items||[]).some(function(i){ return ctOf(i)==='monthly'; }))?'(1 Month + Extra Days)':'', no:b.returnBillNo, rendDate:(b.outDateText||vbDateTxt(b.outDate)), retDate:vbDateTxt(b.returnDate),
+    return {showKey:b.returnBillNo, tag:VB_L.tagIn, badge:((b.items||[]).some(function(i){ return ctOf(i)==='monthly'; }))?'(1 Month + Extra Days)':'', no:b.returnBillNo, rendDate:(b.outDateText||vbDateTxt(b.outDate)), retDate:vbDateTxt(b.returnDate),
       toName:b.customer, toPhone:b.phone, siteLines:[VB_L.orig+' '+(b.originalBillNo||''), (b.notes||''), ''],
       colHead:VB_L.head, items:items, tail:tail};
   }
@@ -4887,7 +4948,7 @@ function vbBillOpts(b,isR){
   if(fb<0) tail.push({label:VB_L.refund, value:Math.abs(fb), bold:true, color:'#7c3aed'});
   else if(fb<=0) tail.push({label:VB_L.finalBal, value:VB_L.paidFull, bold:true, color:'#15803d'});
   else tail.push({label:VB_L.finalBal, value:fb, bold:true, color:'#c4161c'});
-  return {tag:VB_L.tagIn, badge:((b.items||[]).some(function(i){ return ctOf(i)==='monthly'; }))?'(1 Month + Extra Days)':'', no:b.returnBillNo, rendDate:vbDateTxt(b.outDate), retDate:vbDateTxt(b.returnDate),
+  return {showKey:b.returnBillNo, tag:VB_L.tagIn, badge:((b.items||[]).some(function(i){ return ctOf(i)==='monthly'; }))?'(1 Month + Extra Days)':'', no:b.returnBillNo, rendDate:vbDateTxt(b.outDate), retDate:vbDateTxt(b.returnDate),
     toName:b.customer, toPhone:b.phone, siteLines:(ms?scSiteLines(b):[VB_L.orig+' '+(b.originalBillNo||''), (b.notes||''), '']),
     colHead:VB_L.head, items:items, tail:tail};
 }
@@ -4941,13 +5002,85 @@ function vbSplitSheets(o){
   pages.push(Object.assign({},o,{items:items,startNo:no,padTo:capLast}));
   return pages;
 }
+// ── Show / hide switches (side panel of the bill view) ─────────────────────────
+// The choice is saved on the bill itself. The screen view, PDF, auto-download, print and WhatsApp all go through
+// vbOutputOpts(), so what is seen on screen is exactly what the customer gets. Totals never change.
+function vbPrefShow(){ var p=(DB.prefs&&DB.prefs.billShow)||{}; return {disc:p.disc!==false, add:p.add===true, amt:p.amt!==false}; }
+function vbNewShow(){ return vbPrefShow(); }
+// bill number -> where its choice is stored. null = not a saved bill (preview of a new one, or a 30-day bill)
+function vbShowRec(key){
+  var parts=String(key||'').split('|'), no=parts[0], prop=parts[1]==='miss'?'showMiss':'show', r, m;
+  r=(DB.sales||[]).find(function(x){ return x.bill_no===no; }) || (DB.returns||[]).find(function(x){ return x.return_bill_no===no; }) || (DB.sites||[]).find(function(x){ return x.site_no===no; });
+  if(!r){ m=/^(.*)-(OUT|IN)-(\d+)$/.exec(no); if(m){ var st=(DB.sites||[]).find(function(x){ return x.site_no===m[1]; }); r=st&&(st[m[2]==='OUT'?'outBatches':'inBatches']||[])[+m[3]-1]; } }
+  return r?{rec:r,prop:prop}:null;
+}
+function vbIsMonthlyKey(key){ return /\/M\d+$/.test(String(key||'')); }
+// {disc,add,amt}; undefined = never chosen (older bill) -> each row keeps its old behaviour
+function vbShowState(key){
+  if(vbIsMonthlyKey(key)) return (DB.billShowMonthly||{})[key]||{};
+  var h=vbShowRec(key); if(h) return h.rec[h.prop]||{};
+  return /\|miss$/.test(key)?{}:vbPrefShow();
+}
+function vbApplyShow(o){
+  var st=o.showKey?vbShowState(o.showKey):{};
+  var tail=(o.tail||[]).slice();
+  ['add','disc'].forEach(function(kind){
+    var rows=tail.filter(function(t){ return t.kind===kind; });
+    if(!rows.length) return;
+    var keep = st[kind]===undefined ? rows.filter(function(t){ return !t.adj; }) : (st[kind] ? rows : []);
+    var merged=null;
+    if(keep.length){
+      var sameLabel=keep.every(function(t){ return t.label===keep[0].label; });
+      merged=Object.assign({},keep[0],{adj:false, label:sameLabel?keep[0].label:(kind==='add'?vbAddlLabel(''):VB_L.less),
+        value:Math.round(keep.reduce(function(a,t){ return a+(Number(t.value)||0); },0)*100)/100});
+    }
+    var at=tail.indexOf(rows[0]);
+    tail=tail.filter(function(t){ return t.kind!==kind; });
+    if(merged) tail.splice(at,0,merged);
+  });
+  tail=tail.filter(function(t){ return !t.adj; });
+  var items=o.items;
+  if(st.amt===false) items=(items||[]).map(function(it){ return Object.assign({},it,{amt:''}); });
+  return Object.assign({},o,{tail:tail, items:items, applied:true});
+}
+function vbShowSet(kind,on){
+  var o=window.__vbRaw; if(!o||!o.showKey) return;
+  var key=o.showKey;
+  if(vbIsMonthlyKey(key)){ DB.billShowMonthly=DB.billShowMonthly||{}; DB.billShowMonthly[key]=Object.assign({},DB.billShowMonthly[key]); DB.billShowMonthly[key][kind]=!!on; }
+  else { var h=vbShowRec(key); if(h){ h.rec[h.prop]=Object.assign({},h.rec[h.prop]); h.rec[h.prop][kind]=!!on; } }
+  DB.prefs=DB.prefs||{}; DB.prefs.billShow=vbPrefShow(); DB.prefs.billShow[kind]=!!on;   // the next new bill starts with the same choice
+  saveDB();
+  var w=document.querySelector('#bill-content .vb-wrap'); if(w){ w.outerHTML=vbSheetPreview(o); }
+}
+function vbSidePanel(o){
+  var st=vbShowState(o.showKey), tail=o.tail||[];
+  function sw(id,title,rows,checked,onchange,note){
+    return '<label class="vb-sw'+(rows?'':' off')+'"><input type="checkbox" id="'+id+'" '+(checked&&rows?'checked ':'')+(rows?'':'disabled ')+'onchange="'+onchange+'"><span><b>'+title+'</b><small>'+note+'</small></span></label>';
+  }
+  function charge(kind,title){
+    var rows=tail.filter(function(t){ return t.kind===kind; });
+    var sum=Math.round(rows.reduce(function(a,t){ return a+(Number(t.value)||0); },0)*100)/100;
+    var shown=rows.filter(function(t){ return !t.adj; }).length;
+    var on=st[kind]!==undefined?st[kind]:(rows.length>0&&shown===rows.length);
+    var mixed=st[kind]===undefined&&shown>0&&shown<rows.length;
+    return sw('vbsw-'+kind,title,rows.length,on,"vbShowSet('"+kind+"',this.checked)",rows.length?('₹'+sum.toLocaleString('en-IN')+(mixed?' · இப்போ ஒரு பகுதி மட்டும் bill-ல இருக்கு':'')):'இந்த bill-ல இல்லை');
+  }
+  var hasAmt=(o.items||[]).some(function(it){ return it.amt!==''&&it.amt!==undefined&&it.amt!==null; });
+  var h='<div class="vb-side"><div class="vb-side-h">🖨 Bill-ல காட்டு</div>';
+  if(!vbIsMonthlyKey(o.showKey)&&!/\|miss$/.test(o.showKey)) h+=charge('disc','தள்ளுபடி / Discount')+charge('add','கூடுதல் கட்டணம்');
+  h+=sw('vbsw-amt','பொருளுக்கு நேரே தொகை',hasAmt?1:0,st.amt!==false,"vbShowSet('amt',this.checked)",hasAmt?'எல்லா பொருட்களுக்கும்':'இந்த bill-ல இல்லை');
+  if(o.rentSwitch) h+=sw('bm-rent-on','மொத்த வாடகை row',1,vbRentOn(),'vbRentSet(this.checked)','Full Site Bill மட்டும்');
+  return h+'<div class="vb-side-n">✔ = bill-ல வரும். இங்க தெரியுற மாதிரியே PDF / Print / WhatsApp-ல போகும். Total மாறாது.</div></div>';
+}
 function vbSheetPreview(o){
   vbEnsureSheetStyle();
   setTimeout(vbFitSheets,0); setTimeout(vbFitSheets,200);
-  return '<div class="vb-fitbox" style="background:#d9d9d9;padding:8px;border-radius:8px;overflow:hidden">'+
-    vbSplitSheets(o).map(function(p){
+  window.__vbRaw=o;
+  var box='<div class="vb-fitbox" style="background:#d9d9d9;padding:8px;border-radius:8px;overflow:hidden">'+
+    vbSplitSheets(vbOutputOpts(o)).map(function(p){
       return '<div class="vb-fit" style="width:794px;margin:0 auto 10px">'+vbSheetHTML(p)+'</div>';
     }).join('')+'</div>';
+  return '<div class="vb-wrap'+(o.showKey?' has-side':'')+'">'+box+(o.showKey?vbSidePanel(o):'')+'</div>';
 }
 // Scale the 210mm sheet so it always fits the width of the bill window (no cut-off).
 function vbFitSheets(){
@@ -4962,12 +5095,8 @@ window.addEventListener('resize',vbFitSheets);
 // ── PDF: render exactly the same sheet to an image, place on A4 ──
 // Dispatch (OUT) bills: the screen preview keeps every detail, the downloaded / printed / shared copy shows quantities only.
 function vbOutputOpts(o){
-  // View screen = everything. Downloaded / auto-downloaded / printed / WhatsApp bills: the customer must not see the
-  // Additional Charge and Discount rows (both are already inside the Total), every other detail stays.
-  if(!o||o.fullDetail) return o;
-  var t=o.tail||[];
-  if(!t.some(function(x){ return x.adj; })) return o;
-  return Object.assign({},o,{tail:t.filter(function(x){ return !x.adj; })});
+  if(!o||o.fullDetail||o.applied) return o;
+  return vbApplyShow(o);
 }
 function vbSheetToCanvas(o){
   o=vbOutputOpts(o);
@@ -5170,6 +5299,29 @@ function __waPhone(raw){
   if(p.length===10) p='91'+p;
   return p;
 }
+// Auto typing of Ctrl+V / Enter is a per-PC choice, OFF unless switched on.
+function waAutoOn(){ try{ return localStorage.getItem('vbcs_wa_auto')==='1'; }catch(e){ return false; } }
+function waAutoSet(on){ try{ localStorage.setItem('vbcs_wa_auto',on?'1':'0'); }catch(e){} }
+function waPanelClose(){ var p=el('wa-panel'); if(p) p.remove(); }
+function waPanel(r){
+  waPanelClose();
+  var d=document.createElement('div'); d.id='wa-panel';
+  d.style.cssText='position:fixed;right:18px;bottom:18px;z-index:100000;width:320px;max-width:calc(100vw - 36px);background:#fff;color:#0f172a;border:2px solid #25D366;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.3);padding:14px 16px;font-size:13.5px';
+  var big=r.copied
+    ? '<div style="font-size:12.5px">WhatsApp chat-ல்:</div><div style="font-size:23px;font-weight:900;margin:6px 0">Ctrl + V &nbsp;➜&nbsp; Enter</div>'
+    : '<div style="font-weight:800;margin:6px 0">⚠ PDF copy ஆகவில்லை. "Copy PDF" அழுத்துங்க, அல்லது folder-ல் இருந்து PDF-ஐ chat-க்குள் இழுத்துப் போடுங்க.</div>';
+  d.innerHTML='<div style="font-weight:900;color:#15803d">'+(r.opened==='desktop'?'✅ WhatsApp திறக்கிறது':'🌐 WhatsApp browser-ல் திறக்கிறது')+'</div>'+big+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn bo" id="wa-p-copy" style="padding:6px 10px;font-size:12px">📋 Copy PDF</button>'+
+    '<button class="btn bo" id="wa-p-folder" style="padding:6px 10px;font-size:12px">📂 Folder</button>'+
+    '<button class="btn bo" id="wa-p-close" style="padding:6px 10px;font-size:12px">✖ Close</button></div>'+
+    '<label style="display:flex;gap:7px;align-items:flex-start;margin-top:10px;font-size:11.5px;font-weight:600;text-transform:none;letter-spacing:0;color:#64748b;cursor:pointer"><input type="checkbox" id="wa-p-auto" style="width:auto;flex:none;margin:2px 0 0"'+(waAutoOn()?' checked':'')+'> <span>அடுத்த முறை முதல் auto-send (key-களை app அழுத்தும்; காத்திருக்கும், சில PC-ல் வேலை செய்யாது)</span></label>';
+  document.body.appendChild(d);
+  function ipc(){ return require('electron').ipcRenderer; }
+  el('wa-p-copy').onclick=function(){ ipc().invoke('vbcs-wa-recopy',r.file).then(function(ok){ toast(ok?'📋 PDF copy ஆச்சு — chat-ல் Ctrl+V':'⚠ Copy ஆகவில்லை — 📂 Folder-ல் இருந்து இழுத்துப் போடுங்க',5000); }); };
+  el('wa-p-folder').onclick=function(){ ipc().invoke('vbcs-wa-showfile',r.file); };
+  el('wa-p-close').onclick=waPanelClose;
+  el('wa-p-auto').onchange=function(){ waAutoSet(this.checked); };
+}
 // every PDF generator calls this instead of doc.save(): normal = download, share = hand the bytes to WhatsApp
 function __pdfOut(doc,name){
   if(window.__waCapture){
@@ -5187,11 +5339,14 @@ function __waSend(buf,name,wa){
     ipc.on('vbcs-wa-auto-failed',function(){ window.__waBusy=false; toast('⚠ Auto-send could not finish. The PDF is copied - click the WhatsApp chat, press Ctrl+V, then Enter',12000); });
   }
   if(ipc){
-    ipc.invoke('vbcs-wa-share',{name:name,data:new Uint8Array(buf),phone:wa}).then(function(r){
+    ipc.invoke('vbcs-wa-share',{name:name,data:new Uint8Array(buf),phone:wa,auto:waAutoOn()}).then(function(r){
+      if(!r||!r.auto) window.__waBusy=false;   // nothing is being typed, so the next bill can be shared at once
       if(!r||r.error){ toast('⚠ '+((r&&r.error)||'WhatsApp share failed'),6000); return; }
+      waPanel(r);
+      if(!r.auto) return;
       if(r.opened==='desktop') toast(r.auto?'✅ WhatsApp opened - PDF is being sent to the customer automatically. Please do not touch the keyboard for ~8 seconds':(r.copied?'✅ WhatsApp opened - PDF copied. Press Ctrl+V, then Enter':'✅ WhatsApp opened - PDF folder opened, drag the PDF into the chat'),9000);
       else toast(r.copied?'✅ WhatsApp opened in browser - PDF is copied. In the chat press Ctrl+V, then Enter':'⚠ WhatsApp Desktop not found - opened in browser. PDF folder opened - drag the PDF into the chat. File: '+r.file,12000);
-    }).catch(function(e){ toast('⚠ WhatsApp share failed: '+e.message,6000); });
+    }).catch(function(e){ window.__waBusy=false; toast('⚠ WhatsApp share failed: '+e.message,6000); });
   } else {
     var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([buf],{type:'application/pdf'})); a.download=name; a.click();
     window.open('https://wa.me/'+wa,'_blank');
@@ -5280,9 +5435,9 @@ function rBC(b){
     '<div style="text-align:right"><div class="bc-date">'+fmtDate(b.date)+'</div><span class="badge '+(ip?'b-ok':'b-er')+'">'+(ip?'✅ PAID':'⚠ PENDING')+'</span></div></div>'+
     '<div class="bc-name">👤 '+esc(b.customer)+'</div>'+
     '<div class="bc-phone">📞 '+esc(b.phone)+(b.address?' | 📍 '+esc(b.address):'')+'</div>'+
-    '<div class="bc-items">📦 '+(is||'—')+'</div>'+
+    '<div class="bc-items">📦 '+(esc(is)||'—')+'</div>'+
     (b.collected>0?'<div style="font-size:12px;color:#15803d;font-weight:700;margin:4px 0">💰 Payments collected so far: ₹'+Number(b.collected).toLocaleString('en-IN')+'</div>':'')+
-    (b.status!=='RETURNED'?'<div style="margin:6px 0"><button class="btn bt" style="padding:6px 12px;font-size:12px" onclick="event.stopPropagation();settleBill(\''+b.billNo.replace(/'/g,"\\'")+'\',\'DISPATCH\',\''+esc(b.customer).replace(/'/g,"\\'")+'\',\''+esc(b.phone)+'\','+(Number(b.balance)||0)+')">💰 Collect Payment</button></div>':'')+
+    (b.status!=='RETURNED'?'<div style="margin:6px 0"><button class="btn bt" style="padding:6px 12px;font-size:12px" onclick="event.stopPropagation();settleBill(\''+b.billNo.replace(/'/g,"\\'")+'\',\'DISPATCH\','+jsArg(b.customer)+','+jsArg(b.phone)+','+(Number(b.balance)||0)+')">💰 Collect Payment</button></div>':'')+
     '<div class="bc-bottom"><div style="font-size:12px;color:var(--mu)">⏱ '+b.days+'d/'+b.months+'mo | OUT: '+fdt(b.outDate)+'</div>'+
     '<div class="bc-bal" style="color:'+(ip?'var(--ok)':'var(--er)')+'">'+(ip?'✅ PAID':'₹ '+Number(b.balance).toLocaleString('en-IN')+' pending')+'</div></div>'+(window.edBtns?window.edBtns('dd',b.billNo):'')+'</div>';
 }
@@ -5296,7 +5451,7 @@ function rRC(r){
     '<div class="bc-top"><div><div class="bc-billno ret">'+r.returnBillNo+'</div><span class="b-type" style="border-color:var(--tl);color:var(--tl)">RETURN</span></div>'+
     '<div style="text-align:right"><div class="bc-date">Ref: '+r.originalBillNo+'</div>'+sb+'</div></div>'+
     '<div class="bc-name">👤 '+esc(r.customer)+'</div><div class="bc-phone">📞 '+esc(r.phone)+'</div>'+
-    '<div class="bc-items">📦 Returned: '+(is||'—')+'</div>'+
+    '<div class="bc-items">📦 Returned: '+(esc(is)||'—')+'</div>'+
     (hasMiss?'<div style="margin:6px 0"><button class="btn bo" style="padding:5px 10px;font-size:12px" onclick="event.stopPropagation();viewSCMissingBill(\''+r.returnBillNo+'\')">⚠ Missing / Lost Bill</button></div>':'')+
     '<div class="bc-bottom"><div style="font-size:12px;color:var(--mu)">⏱ Actual: '+r.actualDays+'d/'+r.actualMonths+'mo | '+fdt(r.returnDate)+'</div>'+
     '<div class="bc-bal" style="color:'+(isRef?'#7c3aed':ip?'var(--ok)':'var(--er)')+'">'+(isRef?'🟡 Refund ₹'+Math.abs(fb).toLocaleString('en-IN'):ip?'✅ PAID':'🔴 ₹'+fb.toLocaleString('en-IN')+' due')+'</div></div>'+(window.edBtns?window.edBtns('rr',r.returnBillNo):'')+'</div>';
@@ -5350,8 +5505,8 @@ function loadPending(){
     html+=retPend.map(function(p){
       return '<div class="pc overdue">'+
         '<span class="od-tag" style="background:rgba(13,148,136,.12);border-color:var(--tl);color:var(--tl)">RETURN DUE</span>'+
-        '<div class="pc-name">👤 '+p.customer+'</div>'+
-        '<div class="pc-phone">📞 '+p.phone+'</div>'+
+        '<div class="pc-name">👤 '+esc(p.customer)+'</div>'+
+        '<div class="pc-phone">📞 '+esc(p.phone)+'</div>'+
         '<div class="pc-bill" style="color:var(--tl-d)">🧾 '+p.billNo+(p.refBill?'<br><span style="color:var(--mu);font-size:10px">Ref: '+p.refBill+'</span>':'')+'</div>'+
         '<div class="pc-bal" style="color:var(--er)">₹ '+Number(p.balance).toLocaleString('en-IN')+'</div>'+
         '<button data-bn="'+p.billNo+'" data-cust="'+esc(p.customer)+'" data-ph="'+esc(p.phone)+'" data-bal="'+p.balance+'" data-type="RETURN" onclick="bSettle(this)" class="btn bt" style="margin-top:8px;width:100%;padding:7px">💳 Settle Now</button>'+
@@ -5373,8 +5528,8 @@ function loadPending(){
     html+=sitePend.map(function(p){
       return '<div class="pc" style="border-color:rgba(124,58,237,.35)">'+
         '<span class="od-tag" style="background:rgba(124,58,237,.12);border-color:#7c3aed;color:#7c3aed">SITE</span>'+
-        '<div class="pc-name">👤 '+p.customer+'</div>'+
-        '<div class="pc-phone">📞 '+p.phone+'</div>'+
+        '<div class="pc-name">👤 '+esc(p.customer)+'</div>'+
+        '<div class="pc-phone">📞 '+esc(p.phone)+'</div>'+
         '<div class="pc-bill" style="color:#7c3aed">🏗️ '+p.billNo+'</div>'+
         '<div class="pc-bal" style="color:var(--er)">₹ '+Number(p.balance).toLocaleString('en-IN')+'</div>'+
         '<button onclick="swMain(\'sites\');openSite('+p.siteId+')" class="btn bt" style="margin-top:8px;width:100%;padding:7px">🏗️ View Site</button>'+
@@ -5385,8 +5540,8 @@ function loadPending(){
     html+='<div style="grid-column:1/-1;font-size:13px;color:#7c3aed;font-weight:800;margin-top:14px;margin-bottom:4px">🟡 REFUND DUE TO CUSTOMER ('+refunds.length+')</div>';
     html+=refunds.map(function(p){
       return '<div class="pc" style="border-color:rgba(124,58,237,.35)">'+
-        '<div class="pc-name">👤 '+p.customer+'</div>'+
-        '<div class="pc-phone">📞 '+p.phone+'</div>'+
+        '<div class="pc-name">👤 '+esc(p.customer)+'</div>'+
+        '<div class="pc-phone">📞 '+esc(p.phone)+'</div>'+
         '<div class="pc-bill" style="color:#7c3aed">🧾 '+p.billNo+'</div>'+
         '<div class="pc-bal" style="color:#7c3aed">🟡 Refund ₹ '+Math.abs(Number(p.balance)).toLocaleString('en-IN')+'</div>'+
         '</div>';
@@ -5494,7 +5649,7 @@ function loadMissing(){
     if(missItems.length){
       var rows=missItems.map(function(item,ii){
         return '<tr style="border-bottom:1px solid #f3e6c8">'+
-          '<td style="padding:7px 10px">'+item.name+'</td>'+
+          '<td style="padding:7px 10px">'+esc(item.name)+'</td>'+
           '<td style="padding:7px;text-align:center;color:var(--mu)">'+item.dispatched+'</td>'+
           '<td style="padding:7px;text-align:center;color:var(--ok)">'+item.returned+'</td>'+
           '<td style="padding:7px;text-align:center;color:var(--er);font-weight:700">⚠ '+item.missing+'</td>'+
@@ -5535,8 +5690,8 @@ function loadMissing(){
     return '<div class="pc" style="border-color:rgba(217,119,6,.35);margin-bottom:16px" id="mcard_'+key+'">'+
       '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">'+
         '<div>'+
-          '<div class="pc-name">👤 '+r.customer+'</div>'+
-          '<div class="pc-phone">📞 '+r.phone+'</div>'+
+          '<div class="pc-name">👤 '+esc(r.customer)+'</div>'+
+          '<div class="pc-phone">📞 '+esc(r.phone)+'</div>'+
           '<div class="pc-bill" style="color:var(--tl-d)">🧾 '+r.returnBillNo+'</div>'+
           '<div style="font-size:11px;color:var(--mu)">Ref: '+r.originalBillNo+'</div>'+
         '</div>'+
@@ -5664,6 +5819,8 @@ document.addEventListener('click',function(e){
 // ══════════════════════════════════════════════════════════════
 // SHARED HELPERS FOR NEW MODULES
 // ══════════════════════════════════════════════════════════════
+// A text value used as a function argument inside an on...="" attribute (names may contain ' " \ < &).
+function jsArg(s){ return esc(JSON.stringify(String(s==null?'':s))); }
 function esc(s){
   return String(s==null?'':s).replace(/[&<>"']/g,function(c){
     var map={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
@@ -6447,6 +6604,192 @@ function renderDashboard(period){
   }).join('');
 }
 
+// ───────────────────────── DASHBOARD — stock-wise report ─────────────────────────
+var srF={period:'month',from:'',to:'',item:'',src:'ALL',sort:'stock',moved:false,group:'day'};
+var SR_PERIODS=[['today','இன்று'],['yesterday','நேற்று'],['week','இந்த வாரம்'],['month','இந்த மாதம்'],['lastmonth','போன மாதம்'],['year','இந்த வருடம்'],['all','மொத்தம்'],['custom','Date to Date']];
+function srIso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+// inclusive [from,to] as yyyy-mm-dd; '' = open end. Week starts on Sunday, same as the cards above.
+function srRange(period){
+  var p=td().split('-'), n=new Date(+p[0],+p[1]-1,+p[2]), y=n.getFullYear(), m=n.getMonth(), d=n.getDate();
+  function r(a,b){ return {from:srIso(a),to:srIso(b)}; }
+  if(period==='today') return r(n,n);
+  if(period==='yesterday'){ var q=new Date(y,m,d-1); return r(q,q); }
+  if(period==='week') return r(new Date(y,m,d-n.getDay()),new Date(y,m,d-n.getDay()+6));
+  if(period==='month') return r(new Date(y,m,1),new Date(y,m+1,0));
+  if(period==='lastmonth') return r(new Date(y,m-1,1),new Date(y,m,0));
+  if(period==='year') return r(new Date(y,0,1),new Date(y,11,31));
+  if(period==='custom') return {from:srF.from,to:srF.to};
+  return {from:'',to:''};
+}
+function srKey(n){ return String(n||'').trim().toLowerCase(); }
+function srDate(v){ return v?(toISODate(v)||''):''; }
+// Every stock movement, one row each. type: OUT | RETURN | FOUND (missing item came back) | LOST (fixed charge)
+// amount = rent / lost charge billed for THAT item. Loading, damage, discount etc. belong to a whole bill and are not split.
+function srEvents(){
+  var ev=[];
+  function add(src,type,date,name,qty,amount,no,cust,days,note){
+    if(!(qty>0)&&!amount) return;
+    ev.push({src:src,type:type,date:srDate(date),key:srKey(name),name:name,qty:Number(qty)||0,amount:Number(amount)||0,no:no||'',cust:cust||'',days:days===undefined?'':days,note:note||''});
+  }
+  var saleBy={}; (DB.sales||[]).forEach(function(s){
+    saleBy[s.bill_no]=s;
+    (s.items||[]).forEach(function(it){ add('SC','OUT',s.out_date||s.created_at,it.product,Number(it.qty)||0,0,s.bill_no,s.customer); });
+  });
+  (DB.returns||[]).forEach(function(r){
+    var orig=saleBy[r.original_bill_no], log=r.missingLog||[];
+    // return rows also hold the qty of later missing / lost settlements: take that out and list it on its own date
+    var info=scMissingInfo({missingLog:log,notes:r.notes}), sub=Object.assign({},info.sub);
+    (r.items||[]).forEach(function(it){
+      var k=vbKey(it.product), q=Number(it.qty)||0, take=Math.min(q,sub[k]||0); q-=take; if(take) sub[k]-=take;
+      var amt=Number(it.amount)||0;
+      if(it.amount===undefined&&q>0){
+        var si=(orig&&orig.items||[]).find(function(x){ return vbKey(x.product)===k; })||{};
+        amt=rentFor((it.price!==undefined||it.calc_type)?it:si,q,Number(r.actual_days)||0);
+      }
+      add('SC','RETURN',r.return_date,it.product,q,amt,r.return_bill_no,r.customer,r.actual_days);
+    });
+    if(log.length){
+      var groups={};
+      log.forEach(function(e){
+        if(e.type==='fixed') (groups[e.gid]=groups[e.gid]||[]).push(e);
+        else add('SC','FOUND',e.date,e.product,e.qty,e.amount,r.return_bill_no,r.customer,e.days);
+      });
+      Object.keys(groups).forEach(function(g){
+        var list=groups[g], total=Number(list[0].groupTotal)||0, qs=list.reduce(function(a,e){ return a+(Number(e.qty)||0); },0), used=0;
+        list.forEach(function(e,i){
+          var a=i===list.length-1?round2(total-used):round2(total*(Number(e.qty)||0)/(qs||1)); used=round2(used+a);
+          add('SC','LOST',e.date,e.product,e.qty,a,r.return_bill_no,r.customer,'',list.length>1?'ஒரே தொகை — qty படி பிரித்தது':'');
+        });
+      });
+    } else if(info.charge>0){   // very old records: only the note text exists
+      var names=info.rows.filter(function(x){ return Number(x.qty)>0; }), tq=names.reduce(function(a,x){ return a+Number(x.qty); },0), u=0;
+      names.forEach(function(x,i){ var a=i===names.length-1?round2(info.charge-u):round2(info.charge*Number(x.qty)/(tq||1)); u=round2(u+a);
+        add('SC',x.detail.indexOf('காணவில்லை')>=0?'LOST':'FOUND',r.return_date,x.name,Number(x.qty),a,r.return_bill_no,r.customer,'','பழைய பதிவு — தேதி / பிரிப்பு தோராயம்'); });
+    }
+  });
+  (DB.sites||[]).forEach(function(site){
+    (site.outBatches||[]).forEach(function(b,i){ (b.items||[]).forEach(function(it){ add('SITE','OUT',b.date,it.product,Number(it.qty)||0,0,site.site_no+'-OUT-'+(i+1),site.customer); }); });
+    siteDetail(site).returns.forEach(function(x){ var i=(site.inBatches||[]).indexOf(x.batch); add('SITE','RETURN',x.inDate,x.product,x.qty,x.amount,site.site_no+'-IN-'+(i+1),site.customer,x.days); });
+    (site.missingItems||[]).forEach(function(m){
+      if(!m.resolved) return;
+      if(m.chargeType==='fixed') add('SITE','LOST',m.resolvedDate||m.markedDate,m.product,m.qty,m.fixedAmount,site.site_no,site.customer);
+      else add('SITE','FOUND',m.resolvedDate||m.markedDate,m.product,m.qty,m.resolvedRent,site.site_no,site.customer,daysBetween(m.sourceDate,m.resolvedDate));
+    });
+  });
+  return ev;
+}
+// What is outside RIGHT NOW (not tied to the date filter) and the rent it has run up to today but not yet billed.
+function srOutNow(src){
+  var map={};
+  function put(name,qty,rent){ var k=srKey(name), x=map[k]||(map[k]={qty:0,rent:0,name:name}); x.qty+=qty; x.rent+=rent; }
+  if(src!=='SITE') (DB.sales||[]).forEach(function(s){
+    var o=billOutstanding(s.bill_no); if(!o) return;
+    Object.keys(o.map).forEach(function(k){
+      var q=Number(o.map[k].outstanding)||0; if(q<=0) return;
+      var it=(s.items||[]).find(function(x){ return srKey(x.product)===k; }); if(!it) return;
+      put(it.product,q,rentFor(it,q,daysBetween(s.out_date,td())));
+    });
+  });
+  if(src!=='SC') (DB.sites||[]).forEach(function(site){
+    siteDetail(site).pending.forEach(function(p){ put(p.product,p.qty,p.amount); });
+  });
+  return map;
+}
+function srCompute(){
+  var rg=srRange(srF.period);
+  var events=srEvents().filter(function(e){
+    if(srF.src!=='ALL'&&e.src!==srF.src) return false;
+    if(rg.from&&(!e.date||e.date<rg.from)) return false;
+    if(rg.to&&(!e.date||e.date>rg.to)) return false;
+    return true;
+  });
+  var rows=[], by={};
+  function row(name){ var k=srKey(name); if(!by[k]){ by[k]={key:k,name:name,out:0,ret:0,lost:0,rent:0,lostAmt:0,amt:0,nowQty:0,nowRent:0,total:''}; rows.push(by[k]); } return by[k]; }
+  getStockData('MAIN').concat(getStockData('SUB')).forEach(function(x){ row(x.name).total=Number(x.total)||0; });
+  events.forEach(function(e){
+    var r=row(e.name);
+    if(e.type==='OUT') r.out+=e.qty;
+    else if(e.type==='LOST'){ r.lost+=e.qty; r.lostAmt=round2(r.lostAmt+e.amount); }
+    else { r.ret+=e.qty; r.rent=round2(r.rent+e.amount); }
+    r.amt=round2(r.rent+r.lostAmt);
+  });
+  var now=srOutNow(srF.src);
+  Object.keys(now).forEach(function(k){ var r=row(now[k].name); r.nowQty=now[k].qty; r.nowRent=round2(now[k].rent); });
+  var list=rows.filter(function(r){ return (!srF.item||r.key===srF.item) && (!srF.moved||r.out||r.ret||r.lost||r.amt); });
+  if(srF.sort==='out') list.sort(function(a,b){ return b.out-a.out; });
+  if(srF.sort==='amt') list.sort(function(a,b){ return b.amt-a.amt; });
+  var tot={out:0,ret:0,lost:0,rent:0,lostAmt:0,amt:0,nowQty:0,nowRent:0};
+  list.forEach(function(r){ Object.keys(tot).forEach(function(k){ tot[k]=round2(tot[k]+r[k]); }); });
+  return {range:rg,rows:list,all:rows,tot:tot,events:events.filter(function(e){ return !srF.item||e.key===srF.item; })};
+}
+function srSet(k,v){ srF[k]=v; srRender(); }
+function srPeriod(p){
+  if(p==='custom'&&!srF.from&&!srF.to){ var r=srRange(srF.period); srF.from=r.from; srF.to=r.to; }
+  srF.period=p; srRender();
+}
+function srCustom(){ srF.from=el('sr-from').value; srF.to=el('sr-to').value; srF.period='custom'; srRender(); }
+var SR_TYPE={OUT:'📤 வெளியே',RETURN:'📥 Return',FOUND:'🔁 திரும்ப வந்தது',LOST:'⚠ காணவில்லை'};
+// day / month / year-wise totals of the filtered movements
+function srGrouped(events,by){
+  var g={};
+  events.forEach(function(e){
+    var k=!e.date?'—':by==='year'?e.date.slice(0,4):by==='month'?e.date.slice(0,7):e.date;
+    var x=g[k]||(g[k]={k:k,out:0,ret:0,lost:0,amt:0});
+    if(e.type==='OUT') x.out+=e.qty; else if(e.type==='LOST') x.lost+=e.qty; else x.ret+=e.qty;
+    x.amt=round2(x.amt+e.amount);
+  });
+  return Object.keys(g).sort().reverse().map(function(k){ return g[k]; });
+}
+var _srLimit=100;
+function srRender(){
+  var box=el('sr-out'); if(!box) return;
+  var R=srCompute(), rg=R.range;
+  el('sr-periods').innerHTML=SR_PERIODS.map(function(p){ return '<div class="mtab'+(srF.period===p[0]?' on':'')+'" data-p="'+p[0]+'" onclick="srPeriod(this.dataset.p)">'+p[1]+'</div>'; }).join('');
+  el('sr-from').value=rg.from; el('sr-to').value=rg.to;
+  el('sr-item').innerHTML='<option value="">எல்லா stock-ம்</option>'+R.all.map(function(r){ return '<option value="'+esc(r.key)+'"'+(srF.item===r.key?' selected':'')+'>'+esc(r.name)+'</option>'; }).join('');
+  el('sr-src').value=srF.src; el('sr-sort').value=srF.sort; el('sr-moved').checked=srF.moved;
+  if(rg.from&&rg.to&&rg.from>rg.to){ box.innerHTML='<div class="empty">⚠ From date, To date-க்கு அப்புறம் இருக்கு — date-ஐ சரி பண்ணுங்க.</div>'; el('sr-detail').innerHTML=''; return; }
+  function n(v){ return fmt(v); }
+  var td_='style="text-align:right;white-space:nowrap"';
+  var T=R.tot;
+  box.innerHTML='<div class="note">📅 <b>'+(rg.from?fdt(rg.from):'ஆரம்பம்')+' → '+(rg.to?fdt(rg.to):'இன்று')+'</b> · <b>வந்த தொகை</b> = இந்த தேதிகளில் Return / காணவில்லை settlement-ல அந்த பொருளுக்கு <b>bill ஆன</b> வாடகை (கைக்கு வசூல் ஆன பணம் இல்லை; loading, damage, discount, கூடுதல் கட்டணம் சேராது). <b>இப்போ வெளியே</b> column-கள் date filter-ஐ சார்ந்தது இல்லை.</div>'+
+    (R.rows.length?'<div style="overflow-x:auto"><table id="sr-table"><thead><tr><th>Stock item</th><th '+td_+'>வெளியே போனது</th><th '+td_+'>Return வந்தது</th><th '+td_+'>காணவில்லை</th><th '+td_+'>வாடகை ₹</th><th '+td_+'>இழப்பு ₹</th><th '+td_+'>வந்த தொகை ₹</th><th '+td_+'>இப்போ வெளியே</th><th '+td_+'>Running வாடகை ₹<br><small>bill ஆகாதது</small></th><th></th></tr></thead><tbody>'+
+    R.rows.map(function(r){ return '<tr data-k="'+esc(r.key)+'"><td><b>'+esc(r.name)+'</b>'+(r.total!==''?'<br><small style="color:var(--mu)">மொத்த stock '+n(r.total)+'</small>':'')+'</td><td '+td_+'>'+n(r.out)+'</td><td '+td_+'>'+n(r.ret)+'</td><td '+td_+'>'+n(r.lost)+'</td><td '+td_+'>'+n(r.rent)+'</td><td '+td_+'>'+n(r.lostAmt)+'</td><td style="text-align:right;font-weight:800;color:var(--ok)">'+n(r.amt)+'</td><td '+td_+'>'+n(r.nowQty)+'</td><td '+td_+'>'+n(r.nowRent)+'</td><td><button class="btn bo" style="padding:4px 9px;font-size:12px" data-k="'+esc(r.key)+'" onclick="srView(this.dataset.k)">👁 View</button></td></tr>'; }).join('')+
+    '</tbody><tfoot><tr style="font-weight:800;background:#f4f6fb"><td>TOTAL</td><td '+td_+'>'+n(T.out)+'</td><td '+td_+'>'+n(T.ret)+'</td><td '+td_+'>'+n(T.lost)+'</td><td '+td_+'>'+n(T.rent)+'</td><td '+td_+'>'+n(T.lostAmt)+'</td><td '+td_+'>'+n(T.amt)+'</td><td '+td_+'>'+n(T.nowQty)+'</td><td '+td_+'>'+n(T.nowRent)+'</td><td></td></tr></tfoot></table></div>':'<div class="empty">இந்த filter-ல எதுவும் இல்லை.</div>');
+  srDetail(R);
+}
+function srView(k){ srF.item=k; _srLimit=100; srRender(); var d=el('sr-detail'); if(d&&d.scrollIntoView) d.scrollIntoView({block:'start',behavior:'smooth'}); }
+function srDetail(R){
+  var box=el('sr-detail'); if(!box) return;
+  if(!srF.item){ box.innerHTML=''; return; }
+  var it=R.all.find(function(r){ return r.key===srF.item; }), ev=R.events.slice().sort(function(a,b){ return b.date.localeCompare(a.date); });
+  var right='style="text-align:right"';
+  var groups=srGrouped(ev,srF.group);
+  box.innerHTML='<div style="margin-top:14px;border-top:2px solid var(--pri);padding-top:10px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1;font-size:15px">🔎 '+esc(it?it.name:srF.item)+' — விவரம்</b>'+
+    ['day','month','year'].map(function(g){ return '<button class="btn '+(srF.group===g?'bg':'bo')+'" style="padding:5px 11px;font-size:12px" data-g="'+g+'" onclick="srSet(\'group\',this.dataset.g)">'+(g==='day'?'நாள் வாரியாக':g==='month'?'மாதம் வாரியாக':'வருடம் வாரியாக')+'</button>'; }).join('')+
+    '<button class="btn br" style="padding:5px 11px;font-size:12px" onclick="srSet(\'item\',\'\')">✖ Close</button></div>'+
+    (ev.length?'<div style="overflow-x:auto;margin-top:8px"><table id="sr-groups"><thead><tr><th>'+(srF.group==='day'?'தேதி':srF.group==='month'?'மாதம்':'வருடம்')+'</th><th '+right+'>வெளியே</th><th '+right+'>Return</th><th '+right+'>காணவில்லை</th><th '+right+'>தொகை ₹</th></tr></thead><tbody>'+
+      groups.slice(0,_srLimit).map(function(g){ var l=g.k==='—'?'—':srF.group==='day'?fdt(g.k):srF.group==='month'?monthLabel(g.k):g.k; return '<tr><td>'+esc(l)+'</td><td '+right+'>'+fmt(g.out)+'</td><td '+right+'>'+fmt(g.ret)+'</td><td '+right+'>'+fmt(g.lost)+'</td><td '+right+'>'+fmt(g.amt)+'</td></tr>'; }).join('')+'</tbody></table></div>'+
+    '<div style="overflow-x:auto;margin-top:12px"><table id="sr-moves"><thead><tr><th>தேதி</th><th>வகை</th><th>Bill / Site</th><th>Customer</th><th '+right+'>Qty</th><th '+right+'>நாள்</th><th '+right+'>தொகை ₹</th></tr></thead><tbody>'+
+      ev.slice(0,_srLimit).map(function(e){ return '<tr><td>'+(e.date?esc(fdt(e.date)):'—')+'</td><td>'+SR_TYPE[e.type]+(e.note?'<br><small style="color:var(--mu)">'+esc(e.note)+'</small>':'')+'</td><td>'+esc(e.no)+'</td><td>'+esc(e.cust)+'</td><td '+right+'>'+fmt(e.qty)+'</td><td '+right+'>'+esc(String(e.days))+'</td><td '+right+'>'+(e.type==='OUT'?'—':fmt(e.amount))+'</td></tr>'; }).join('')+'</tbody></table></div>'+
+      (Math.max(ev.length,groups.length)>_srLimit?'<div style="text-align:center;margin-top:8px"><button class="btn bo" onclick="_srLimit+=200;srRender()">Show more</button></div>':'')
+    :'<div class="empty">இந்த தேதிகளில் இந்த பொருளுக்கு movement இல்லை.</div>')+'</div>';
+}
+function srExcel(){
+  var R=srCompute();
+  try{
+    var wb=XLSX.utils.book_new();
+    var sum=[['Stock item','Out qty','Returned qty','Lost qty','Rent Rs','Lost Rs','Amount Rs','Out now','Running rent Rs (not billed)'] ].concat(R.rows.map(function(r){ return [r.name,r.out,r.ret,r.lost,r.rent,r.lostAmt,r.amt,r.nowQty,r.nowRent]; }));
+    var T=R.tot; sum.push(['TOTAL',T.out,T.ret,T.lost,T.rent,T.lostAmt,T.amt,T.nowQty,T.nowRent]);
+    sum.push([]); sum.push(['From',R.range.from||'start','To',R.range.to||'today','Source',srF.src]);
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sum),'Stock summary');
+    var shown={}; R.rows.forEach(function(r){ shown[r.key]=1; });
+    var det=[['Date','Type','Source','Stock item','Bill / Site','Customer','Qty','Days','Amount Rs','Note']].concat(R.events.filter(function(e){ return shown[e.key]; }).sort(function(a,b){ return a.date.localeCompare(b.date); }).map(function(e){ return [e.date,e.type,e.src,e.name,e.no,e.cust,e.qty,e.days,e.amount,e.note]; }));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(det),'Movements');
+    XLSX.writeFile(wb,'Stock_Report_'+(R.range.from||'all')+'_'+(R.range.to||td())+'.xlsx'); toast('✅ Excel downloaded');
+  }catch(e){ console.error(e); toast('⚠ Excel download failed'); }
+}
+
 // ══════════════════════════════════════════════════════════════
 // REPORTS
 // ══════════════════════════════════════════════════════════════
@@ -7031,7 +7374,7 @@ function monthlyOpts(row,m){
     items.push({qty:'',name:'30-day rent accrued',detail:fdt(m.from)+' → '+fdt(m.to),amt:m.billed});
   }
   var tail=[{label:VB_L.monthRent,value:m.billed,bold:true},{label:VB_L.collected,value:m.paid},{label:VB_L.pendingAmt,value:m.pending>0?m.pending:VB_L.paidFull,bold:true,color:m.pending>0?'#c4161c':'#15803d'}];
-  return {tag:VB_L.tagMonthly,no:row.ref+'/M'+m.no,rendLabel:'Period From',rendDate:vbDateTxt(m.from),retLabel:'Period To',retDate:vbDateTxt(m.to),
+  return {showKey:row.ref+'/M'+m.no,tag:VB_L.tagMonthly,no:row.ref+'/M'+m.no,rendLabel:'Period From',rendDate:vbDateTxt(m.from),retLabel:'Period To',retDate:vbDateTxt(m.to),
     toName:row.customer,toPhone:row.phone,siteLines:row.type==='SITE'?['Site '+row.ref,a[0],a[1]]:[a[0],a[1],a[2]],colHead:VB_L.head,items:items,tail:tail,
     termsHtml:''};
 }
@@ -7557,6 +7900,7 @@ function vbRentOn(){ return !!(DB.prefs&&DB.prefs.showTotalRent); }
 function vbSiteOpts(site,t,forFile){
   var o=vbSiteOptsFull(site,t);
   if(forFile && !vbRentOn()) o.tail=(o.tail||[]).filter(function(r){ return r.label!==VB_L.rent; });
+  o.rentSwitch=true;
   return o;
 }
 function vbRentSwitch(){
@@ -7564,7 +7908,7 @@ function vbRentSwitch(){
     '<label style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;cursor:pointer;margin:0;text-transform:none;letter-spacing:0;color:#92400e"><input type="checkbox" id="bm-rent-on" '+(vbRentOn()?'checked':'')+' onchange="vbRentSet(this.checked)" style="width:18px;height:18px;margin:0"> மொத்த வாடகை — PDF / Print / WhatsApp-ல kaattu</label>'+
     '<span style="font-size:12px;color:#78350f">ON = kaattum · OFF = maraikkum (Screen view-la eppavum kaattum)</span></div>';
 }
-function vbRentSet(on){ DB.prefs=DB.prefs||{}; DB.prefs.showTotalRent=!!on; saveDB(); toast(on?'✔ PDF-la மொத்த வாடகை varum':'✔ PDF-la மொத்த வாடகை varaadhu'); }
+function vbRentSet(on){ DB.prefs=DB.prefs||{}; DB.prefs.showTotalRent=!!on; saveDB(); viewSiteFullBill(); toast(on?'✔ Bill-la மொத்த வாடகை varum':'✔ Bill-la மொத்த வாடகை varaadhu'); }
 // Full site statement: every lot with its rending date, return date, days, rate and amount.
 function vbSiteOptsFull(site,t){
   var D=siteDetail(site), items=[], g={}, rent=0;
@@ -7592,13 +7936,13 @@ function vbSiteOptsFull(site,t){
     {label:VB_L.loadUnload, value:(loading+unloading)>0?(loading+unloading):''},
     {label:VB_L.damage, value:damage>0?damage:''}
   ];
-  (t.adjRows||[]).filter(function(r){ return r.type==='EXTRA'; }).forEach(function(r){ tail.push({label:vbAddlLabel(r.note), value:Math.round(r.amount), adj:!r.show}); });
-  (t.adjRows||[]).filter(function(r){ return r.type==='DISCOUNT'; }).forEach(function(r){ tail.push({label:(r.show?VB_L.less:VB_L.discount), value:Math.round(r.amount), adj:!r.show}); });
+  (t.adjRows||[]).filter(function(r){ return r.type==='EXTRA'; }).forEach(function(r){ tail.push({label:vbAddlLabel(r.note), value:Math.round(r.amount), adj:!r.show, kind:'add'}); });
+  (t.adjRows||[]).filter(function(r){ return r.type==='DISCOUNT'; }).forEach(function(r){ tail.push({label:VB_L.less, value:Math.round(r.amount), adj:!r.show, kind:'disc'}); });
   if((t.totalVrent||0)>0) tail.push({label:VB_L.vrent, value:Math.round(t.totalVrent)});
   tail.push({label:VB_L.total, value:Math.round(t.grandTotal+(t.totalVrent||0)), bold:true});
   tail.push({label:VB_L.paid, value:Math.round(t.totalPayments)});
   tail.push({label:VB_L.bal, value:Math.round(t.balanceDue), bold:true, color:'#c4161c'});
-  return {tag:VB_L.tagFinal, badge:(site.outBatches||[]).some(function(bt){ return (bt.items||[]).some(function(i){ return ctOf(i)==='monthly'; }); })?'(1 Month + Extra Days)':'', no:site.site_no, rendDate:vbDateTxt(outs[0]),
+  return {showKey:site.site_no, tag:VB_L.tagFinal, badge:(site.outBatches||[]).some(function(bt){ return (bt.items||[]).some(function(i){ return ctOf(i)==='monthly'; }); })?'(1 Month + Extra Days)':'', no:site.site_no, rendDate:vbDateTxt(outs[0]),
     retDate:(site.status!=='OPEN'&&ins.length)?vbDateTxt(ins[ins.length-1]):'',
     toName:site.customer, toPhone:site.phone, siteLines:[a[0],a[1],a[2]], colHead:VB_L.head, items:items, tail:tail};
 }
@@ -8378,7 +8722,7 @@ function odAlerts(days,now){
   odList().forEach(function(d){
     if(!d.notify||!d.notifyDate) return; var rem=odRem(d); if(rem<=0) return;
     var dl=Math.round((new Date(d.notifyDate)-now)/86400000);
-    if(dl<=days) out.push({kind:'OLDDUE',billNo:esc(d.no)+' · ₹'+rem.toLocaleString('en-IN')+' pending',customer:esc(d.name),phone:esc(d.phone),inDate:d.notifyDate,pendingQty:0,daysLeft:dl});
+    if(dl<=days) out.push({kind:'OLDDUE',billNo:d.no+' · ₹'+rem.toLocaleString('en-IN')+' pending',customer:d.name,phone:d.phone,inDate:d.notifyDate,pendingQty:0,daysLeft:dl});
   });
   return out;
 }
@@ -8463,11 +8807,19 @@ function chargeFields(o){
     (o.loading!==undefined?field('ஏற்றுக்கூலி — Loading','ed-loading',o.loading||'','number'):'')+
     (o.unloading!==undefined?field('இறக்குக்கூலி — Unloading','ed-unl',o.unloading||'','number'):'')+
     (o.damage!==undefined?field('சேதார தொகை — Damage','ed-dmg',o.damage||'','number'):'')+
-    field('குறைவு தொகை — Less Amount (No on bill)','ed-disc',o.discount||'','number')+
-    field('தள்ளுபடி — Discount (on bill)','ed-less',o.less||'','number')+
-    field('கூடுதல் கட்டணம் — Additional (No on bill)','ed-extra',o.extra||'','number')+
-    field('கூடுதல் கட்டணம் 2 — Additional (on bill)','ed-extra2',o.extra2||'','number')+
+    field('தள்ளுபடி / குறைவு தொகை — Discount','ed-disc',round2(n0(o.discount)+n0(o.less))||'','number')+
+    field('கூடுதல் கட்டணம் — Additional Charge','ed-extra',round2(n0(o.extra)+n0(o.extra2))||'','number')+
   '</div>';
+}
+// One box on screen, two stored fields (older bills may use both). An unchanged amount leaves the record as it was;
+// a changed amount is stored in one field, and the bill keeps the same show / hide choice it had before.
+function edApplyCharges(rec){
+  [['disc','discount','less','ed-disc'],['add','extra','extra2','ed-extra']].forEach(function(m){
+    var now=gn(m[3]), a=n0(rec[m[1]]), b=n0(rec[m[2]]);
+    if(Math.abs(now-(a+b))<0.001) return;
+    if(!(rec.show&&rec.show[m[0]]!==undefined) && (a>0||b>0)){ rec.show=Object.assign({},rec.show); rec.show[m[0]]=b>0; }
+    rec[m[1]]=now; rec[m[2]]=0;
+  });
 }
 
 // ── items editor ─────────────────────────────────────────────────────────
@@ -8606,7 +8958,7 @@ window.edEditDispatch=function(billNo){
     collectRows(rows); var vrIn=vehIn();
     var d=dur(g('ed-out'),g('ed-in')), total=0;
     rows.forEach(function(r){ if(r.qty>0&&d.ok) total+=calcItemAmount(r.qty,d.days,num(r.price),num(r.monthPrice),r.calcType==='monthly'?'monthly':'daily'); });
-    var grand=Math.max(0,total+gn('ed-loading')+gn('ed-extra')+gn('ed-extra2')+vrIn-gn('ed-disc')-gn('ed-less'));
+    var grand=Math.max(0,total+gn('ed-loading')+gn('ed-extra')+vrIn-gn('ed-disc'));
     var bal=Math.max(0,grand-gn('ed-adv')-coll);
     $('ed-sum').innerHTML='<span>Duration: <b>'+(d.ok?d.days+'d / '+d.months+'mo':'check dates')+'</b></span><span>Rental: <b>'+R(total)+'</b></span><span>Grand total: <b>'+R(grand)+'</b></span><span>Balance: <b>'+R(bal)+'</b></span>';
     return {d:d,total:total,grand:grand,bal:bal};
@@ -8625,7 +8977,7 @@ window.edEditDispatch=function(billNo){
     var hasMain=active.some(function(r){return r.group==='MAIN';}), hasSub=active.some(function(r){return r.group==='SUB';});
     s.customer=g('ed-name'); s.phone=g('ed-phone'); s.address=g('ed-addr');
     s.out_date=g('ed-out'); s.in_date=g('ed-in'); s.days=c.d.days; s.months=c.d.months;
-    s.advance=gn('ed-adv'); s.loading=gn('ed-loading'); s.discount=gn('ed-disc'); s.less=gn('ed-less'); s.extra=gn('ed-extra'); s.extra2=gn('ed-extra2');
+    s.advance=gn('ed-adv'); s.loading=gn('ed-loading'); edApplyCharges(s);
     s.vrent=vv.vr; s.vrent_contact=vv.vc; s.vrent_show=vv.vs;
     { var _pp=ppRead('ed'); s.prev_pending=_pp.amt; s.prev_pending_mode=_pp.mode; }
     vehTripSync(billNo,s.out_date,s.customer+(s.address?' · '+s.address:''),vv);
@@ -8708,7 +9060,7 @@ window.edEditReturn=function(rno){
     collectRows(rows); var vrIn=vehIn();
     var d=dur(orig.out_date,g('ed-ret')), total=0;
     rows.forEach(function(x){ if(x.qty>0&&d.ok) total+=calcItemAmount(x.qty,d.days,num(x.price),num(x.monthPrice),x.calcType==='monthly'?'monthly':'daily'); });
-    var fb=round2(total+loading+gn('ed-unl')+gn('ed-dmg')+gn('ed-extra')+gn('ed-extra2')+vrIn-gn('ed-disc')-gn('ed-less')-prev-gn('ed-addp')-settled);
+    var fb=round2(total+loading+gn('ed-unl')+gn('ed-dmg')+gn('ed-extra')+vrIn-gn('ed-disc')-prev-gn('ed-addp')-settled);
     $('ed-sum').innerHTML='<span>OUT: <b>'+fdt(orig.out_date)+'</b></span><span>Actual: <b>'+(d.ok?d.days+'d / '+d.months+'mo':'check date')+'</b></span><span>Rental: <b>'+R(total)+'</b></span>'+
       (prev>0?'<span>Advance/collected earlier: <b>'+R(prev)+'</b></span>':'')+(settled>0?'<span>Settled later: <b>'+R(settled)+'</b></span>':'')+
       '<span>Final balance: <b style="color:'+(fb<0?'#7c3aed':fb<=0?'#15803d':'#b91c1c')+'">'+(fb<0?'Refund '+R(-fb):fb<=0?'Fully paid':R(fb))+'</b></span>';
@@ -8727,7 +9079,7 @@ window.edEditReturn=function(rno){
     rows.forEach(function(x){ var dl=x.qty-x.oldQty; if(dl) updateInv(x.product,x.group,'in_qty',dl); });
     r.customer=g('ed-name'); r.phone=g('ed-phone'); r.return_date=g('ed-ret');
     r.actual_days=c.d.days; r.actual_months=c.d.months; r.total_rental=c.total;
-    r.unloading=gn('ed-unl'); r.damage=gn('ed-dmg'); r.discount=gn('ed-disc'); r.less=gn('ed-less'); r.extra=gn('ed-extra'); r.extra2=gn('ed-extra2');
+    r.unloading=gn('ed-unl'); r.damage=gn('ed-dmg'); edApplyCharges(r);
     r.additional_pay=gn('ed-addp'); r.notes=g('ed-notes');
     r.vrent=vv.vr; r.vrent_contact=vv.vc; r.vrent_show=vv.vs;
     { var _pp=ppRead('ed'); r.prev_pending=_pp.amt; r.prev_pending_mode=_pp.mode; }
@@ -8840,7 +9192,7 @@ window.edEditSiteOut=function(siteId,idx){
     collectRows(rows); var vrIn=vehIn();
     var dd=dur(g('ed-date'),g('ed-exp')), mul=dd.ok?dd.days:1, total=0;
     rows.forEach(function(r){ if(r.qty>0) total+=calcItemAmount(r.qty,mul,num(r.price),num(r.monthPrice),r.calcType==='monthly'?'monthly':'daily'); });
-    var grand=Math.max(0,total+gn('ed-loading')+gn('ed-extra')+gn('ed-extra2')+vrIn-gn('ed-disc')-gn('ed-less'));
+    var grand=Math.max(0,total+gn('ed-loading')+gn('ed-extra')+vrIn-gn('ed-disc'));
     $('ed-sum').innerHTML='<span>Bill duration: <b>'+(dd.ok?dd.days+' day(s)':'open')+'</b></span><span>Rental: <b>'+R(total)+'</b></span><span>Grand: <b>'+R(grand)+'</b></span><span>Balance (this bill): <b>'+R(Math.max(0,grand-gn('ed-adv')))+'</b></span>';
   };
   edOpen('✏ Edit OUT batch — '+E(no)+' · '+E(site.customer),'Qty / rate / date / charges மாத்தலாம். Stock & site balance தானாக adjust ஆகும்.',body,function(){
@@ -8861,7 +9213,7 @@ window.edEditSiteOut=function(siteId,idx){
     (b.items||[]).forEach(function(it){ updateInv(it.product,it.group||'MAIN','out_qty',-num(it.qty)); });
     newItems.forEach(function(it){ updateInv(it.product,it.group,'out_qty',it.qty); });
     b.date=date; b.expected_return=exp; b.items=newItems;
-    b.loading=gn('ed-loading'); b.discount=gn('ed-disc'); b.less=gn('ed-less'); b.extra=gn('ed-extra'); b.extra2=gn('ed-extra2');
+    b.loading=gn('ed-loading'); edApplyCharges(b);
     b.vrent=vv.vr; b.vrentContact=vv.vc; b.vrentShow=vv.vs;
     { var _pp=ppRead('ed'); b.prevPending=_pp.amt; b.prevPendingMode=_pp.mode; }
     vehTripSync(no,date,site.customer+' · '+site.site_no+(site.address?', '+site.address:''),vv);
@@ -8927,7 +9279,7 @@ window.edEditSiteIn=function(siteId,idx){
     if(_g.length) throw new Error(stockGuardMsg(_g).replace(/\n/g,' '));
     rows.forEach(function(r){ var dl=r.qty-r.oldQty; if(dl) updateInv(r.product,r.group,'in_qty',dl); });
     b.date=date; b.items=newItems; b.note=g('ed-note'); b.payment=gn('ed-pay'); b.damage=gn('ed-dmg'); b.unloading=gn('ed-unl');
-    b.discount=gn('ed-disc'); b.less=gn('ed-less'); b.extra=gn('ed-extra'); b.extra2=gn('ed-extra2');
+    edApplyCharges(b);
     b.vrent=vv.vr; b.vrentContact=vv.vc; b.vrentShow=vv.vs;
     { var _pp=ppRead('ed'); b.prevPending=_pp.amt; b.prevPendingMode=_pp.mode; }
     vehTripSync(no,date,site.customer+' · '+site.site_no+(site.address?', '+site.address:''),vv);
@@ -8998,7 +9350,7 @@ function csBuild(){
   var X=ix();
   (DB.sales||[]).forEach(function(s){
     var o=billOutstanding(s.bill_no); if(!o) return;
-    var lost={}; (X.retsByOrig.get(s.bill_no)||[]).forEach(function(r){ var l=__lostFromNotes(r.notes); Object.keys(l).forEach(function(k){ lost[k]=(lost[k]||0)+l[k]; }); });
+    var lost={}; (X.retsByOrig.get(s.bill_no)||[]).forEach(function(r){ var l=lostOnReturn(r); Object.keys(l).forEach(function(k){ lost[k]=(lost[k]||0)+l[k]; }); });
     Object.keys(o.map).forEach(function(k){
       var m=o.map[k], lq=Math.min(lost[k]||0,m.returned);
       if(m.outstanding<=0&&lq<=0) return;
@@ -9113,7 +9465,7 @@ function regHead(first){
   var h2='<tr>';
   REG_GROUPS.forEach(function(G){
     h1+='<th colspan="'+G.c.length+'" style="text-align:center">'+G.g+'</th>';
-    G.c.forEach(function(c){ h2+='<th style="text-align:center">'+c.l+'</th>'; });
+    G.c.forEach(function(c){ h2+='<th style="text-align:center">'+esc(c.l)+'</th>'; });
   });
   return {h1:h1,h2:h2,tail:function(extra){ return {h1:h1+extra+'</tr>',h2:h2+'</tr>'}; }};
 }
@@ -9136,7 +9488,7 @@ function regLog(){
   (DB.sales||[]).forEach(function(x){ add(x.out_date,'OUT',x.customer,x.phone,x.items,x.bill_no,'Small Construction'); });
   (DB.returns||[]).forEach(function(x){
     // pieces written off as LOST were never put back: show them as lost, not as IN
-    var lost=__lostFromNotes(x.notes), lostTxt=[];
+    var lost=lostOnReturn(x), lostTxt=[];
     var its=(x.items||x.return_items||[]).map(function(i){ var k=lc(i.product), q=n0(i.qty), l=Math.min(q,lost[k]||0); if(l){ lost[k]-=l; lostTxt.push(i.product+' × '+l); } return {product:i.product,qty:q-l}; });
     add(x.return_date,'IN',x.customer,x.phone,its,x.return_bill_no+(lostTxt.length?' — Lost: '+lostTxt.join(', '):''),'Small Construction');
   });
@@ -9573,6 +9925,7 @@ function tbl(head,rows,foot){
 
 window.renderDashboard=function(period){
   period=period||curDashPeriod||'all'; var T=td();
+  try{ srRender(); }catch(e){ console.error('Stock report',e); }
   var lbl=PL[period]||'';
   // ── வசூல் (money received) ──
   var ci=buildCustIndex(), recv=[], bySrc={};
@@ -9595,7 +9948,8 @@ window.renderDashboard=function(period){
   // ── நிலுவை (pending) ──
   var pend=apiGetPending(), sc=0,rt=0,st=0; pend.pending.forEach(function(p){ if(p.type==='SITE') st+=p.balance; else if(p.type==='RETURN') rt+=p.balance; else sc+=p.balance; });
   var od=(typeof odList==='function'?odList():[]).reduce(function(s,d){ return s+odRem(d); },0);
-  var overdue=pend.pending.filter(function(p){ return p.overdue; });
+  // Bills whose goods are really late: past the expected date AND quantity still outside.
+  var overdue=Object.keys(computeDueAlerts().reduce(function(m,a){ if(a.daysLeft<0&&a.kind!=='OLDDUE') m[a.kind+'|'+a.billNo]=1; return m; },{}));
   // ── இருப்பு (stock) ──
   var stockAll=getStockData('MAIN').concat(getStockData('SUB'));
   var totPcs=0,outPcs=0,avPcs=0; stockAll.forEach(function(s){ totPcs+=n0(s.total); outPcs+=n0(s.out); avPcs+=n0(s.available); });
@@ -9708,7 +10062,7 @@ window.renderDashboard=function(period){
   if(pend.count>0) alerts.push('💰 '+pend.count+' bill-ல் பாக்கி உள்ளது — மொத்தம் '+R(pend.total)+(od>0?' (+ பழைய நிலுவை '+R(od)+')':''));
   else if(od>0) alerts.push('💰 பழைய நிலுவை '+R(od)+' பாக்கி உள்ளது.');
   if(overdue.length>0) alerts.push('⏰ '+overdue.length+' bill-க்கு பொருட்கள் திருப்பித் தரும் தேதி தாண்டிவிட்டது.');
-  if(lowStock.length>0) alerts.push('📉 '+lowStock.length+' பொருள் கையிருப்பு குறைவு: '+lowStock.slice(0,6).map(function(s){ return s.name+' ('+s.available+')'; }).join(', '));
+  if(lowStock.length>0) alerts.push('📉 '+lowStock.length+' பொருள் கையிருப்பு குறைவு: '+lowStock.slice(0,6).map(function(s){ return esc(s.name)+' ('+s.available+')'; }).join(', '));
   if(payrollDue>0) alerts.push('💵 சம்பள பாக்கி '+R(payrollDue)+' கொடுக்க வேண்டும்.');
   var pm=DB.maintenance.filter(function(m){ return m.status!=='Completed'; }); if(pm.length>0) alerts.push('🛠️ '+pm.length+' பழுது வேலை இன்னும் முடியவில்லை.');
   var um=DB.maintenance.map(mtNorm).filter(function(m){ return n0(m.cost)-n0(m.paid)>0.001; }); if(um.length>0) alerts.push('🔧 Maintenance பணம் பாக்கி: '+um.length+' record — '+R(um.reduce(function(s,m){ return s+n0(m.cost)-n0(m.paid); },0))+' (Maintenance payment baaki)');

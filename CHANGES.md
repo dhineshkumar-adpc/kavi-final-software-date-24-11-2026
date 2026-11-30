@@ -138,3 +138,34 @@ Test: `node tests/edit_delete.js` (44 checks: stock, balances, blocking rules, b
 - Stock tab table now refreshes right after any bill edit / delete.
 - Tests: tests/fuzz_edit_delete.js (400 random create/edit/delete steps x 7 seeds, stock must equal the bills every step), tests/stock_rename.js. Test files no longer use a hard-coded path.
 - NOTE: if you already renamed a product BEFORE this update, the old bills still carry the old name. Open Stock tab, rename the item to the old name and Save, then rename it again to the new name — the new version now updates all old bills. Also delete any empty ghost row (total 0) in the Stock tab.
+
+
+## Update (27 Nov 2026) - bill switches and stock report
+- One Discount box and one Additional Charge box (old two-box pairs merged; older saved bills still total the same).
+- Switches at the side of the bill view: Discount, Additional Charge, per-item amount. View, PDF, Print and WhatsApp follow them; totals do not change.
+- Dashboard: stock-wise report (period or date-to-date, item/source/sort filters, day/month/year detail, Excel).
+Test: node tests/switch_report.js (needs Playwright)
+
+
+## Bug fixes (28 Nov 2026)
+- Names containing quotes or < > no longer break Collect Payment or run as HTML (bill cards, pending, alerts, stock lists, Customer Stock register).
+- UTC time-stamps now show the local (India) day.
+- DD/MM/YYYY text dates were read with day and month swapped.
+- A bill due today is no longer marked overdue.
+- Dashboard late-return count now counts only bills whose goods are still out past the due date.
+- Site Ledger due alerts: returns now clear the oldest OUT batch first.
+Test: node tests/bugfix_1128.js
+
+
+## WhatsApp share (28 Nov 2026)
+- Default: no waiting and no automatic typing. PDF is copied, the chat opens; press Ctrl+V then Enter.
+- A panel offers Copy PDF again / open folder. The old auto-send is an opt-in tick box (per PC).
+- Fixed: the next share was blocked for up to 45 s after a share that was not auto-sending.
+Test (Windows and WhatsApp simulated): node tests/wa_share.js
+
+
+## Bills vs Stock (28 Nov 2026)
+- Lost pieces went back into stock after renaming a product, or when its name had ", " , " — " or [ ]. Stock now reads the structured missing record.
+- API guards: the same product on two lines can no longer exceed stock / pending quantity.
+- The same product name can no longer be added to both Main and Sub stock.
+Test: node tests/stock_match.js
