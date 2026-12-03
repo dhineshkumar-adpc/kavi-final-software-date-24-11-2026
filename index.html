@@ -794,9 +794,10 @@ table.calc-tbl .badge{white-space:nowrap}
           <button class="btn bt" onclick="csPdf()">📄 Download PDF</button>
         </span></div>
       <div class="note">Small Construction bills + Site Ledger — ippo ovvoru customer / site kitta irukkura pieces (return aagaadhadhu), out date, expected return date, ethanai naal aachu, missing / lost vivaram. Downloads use the filters below.</div>
-      <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:10px;align-items:center;margin-bottom:12px">
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:10px;align-items:center;margin-bottom:12px">
         <input id="cs-q" placeholder="🔍 Customer name / phone / bill no" oninput="csRender()" autocomplete="off" style="padding:9px 12px;border:1.5px solid var(--bd);border-radius:8px">
         <select id="cs-src" onchange="csRender()" style="padding:9px 12px;border:1.5px solid var(--bd);border-radius:8px"><option value="">All sources</option><option value="Small Construction">Small Construction</option><option value="Site Ledger">Site Ledger</option></select>
+        <select id="cs-inv" onchange="csRender()" style="padding:9px 12px;border:1.5px solid var(--bd);border-radius:8px;font-weight:700"><option value="">All inventory (Main + Sub)</option><option value="MAIN">Main inventory only</option><option value="SUB">Sub inventory only</option></select>
         <select id="cs-pr" onchange="csRender()"  style="padding:9px 12px;border:1.5px solid var(--bd);border-radius:8px"><option value="">All products</option></select>
         <select id="cs-sort" onchange="csRender()" style="padding:9px 12px;border:1.5px solid var(--bd);border-radius:8px"><option value="pending">Sort: Most pieces first</option><option value="oldest">Sort: Oldest out first</option><option value="name">Sort: Name A-Z</option></select>
         <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;text-transform:none;letter-spacing:0;white-space:nowrap;margin:0"><input type="checkbox" id="cs-od" onchange="csRender()" style="width:auto;margin:0"> ⚠ Overdue only</label>
@@ -9439,19 +9440,20 @@ function csTotals(c){
 }
 // product-wise totals over ALL customers + check against the Stock tab ("Out now")
 function csProducts(all){
-  var by={}, st={};
+  var by={}, st={}, inv=csInvSet();
   getStockData('MAIN').concat(getStockData('SUB')).forEach(function(r){ st[lc(r.name)]=r; });
-  all.forEach(function(c){ c.lines.forEach(function(l){ var k=lc(l.product), p=by[k]||(by[k]={name:l.product,pending:0,missing:0}); p.pending+=l.pending; p.missing+=l.missing; }); });
+  all.forEach(function(c){ c.lines.forEach(function(l){ if(inv&&!inv[lc(l.product)]) return; var k=lc(l.product), p=by[k]||(by[k]={name:l.product,pending:0,missing:0}); p.pending+=l.pending; p.missing+=l.missing; }); });
   Object.keys(by).forEach(function(k){ var s=st[k], p=by[k]; p.total=s?s.total:''; p.stockOut=s?s.out:''; p.avail=s?s.available:''; p.sum=p.pending+p.missing; p.diff=s?(p.sum-s.out):''; });
   return Object.keys(by).map(function(k){ return by[k]; }).sort(function(a,b){ return a.name.localeCompare(b.name); });
 }
-function csFilters(){ return {q:lc(($('cs-q')||{}).value), src:($('cs-src')||{}).value||'', prod:($('cs-pr')||{}).value||'', od:!!($('cs-od')&&$('cs-od').checked), sort:($('cs-sort')||{}).value||'pending'}; }
+function csInvSet(){ var v=($('cs-inv')||{}).value||''; if(!v) return null; var s={}; getStockData(v).forEach(function(r){ s[lc(r.name)]=1; }); return s; }
+function csFilters(){ return {inv:($('cs-inv')||{}).value||'', q:lc(($('cs-q')||{}).value), src:($('cs-src')||{}).value||'', prod:($('cs-pr')||{}).value||'', od:!!($('cs-od')&&$('cs-od').checked), sort:($('cs-sort')||{}).value||'pending'}; }
 function csGet(keys){
-  var B=csBuild(), f=csFilters(), out=[];
+  var B=csBuild(), f=csFilters(), out=[], inv=csInvSet();
   B.custs.forEach(function(c){
     if(keys&&keys.indexOf(c.key)<0) return;
     if(!keys&&f.q&&lc(c.name).indexOf(f.q)<0&&String(c.phone||'').replace(/\D/g,'').indexOf(f.q.replace(/\D/g,'')||'\u0000')<0&&!c.lines.some(function(l){ return lc(l.ref).indexOf(f.q)>-1; })) return;
-    var lines=c.lines.filter(function(l){ return (!f.src||l.src===f.src)&&(!f.prod||lc(l.product)===f.prod)&&(!f.od||l.overdue); });
+    var lines=c.lines.filter(function(l){ return (!f.src||l.src===f.src)&&(!f.prod||lc(l.product)===f.prod)&&(!f.od||l.overdue)&&(!inv||inv[lc(l.product)]); });
     if(!lines.length) return;
     out.push({key:c.key,name:c.name,phone:c.phone,lines:lines});
   });
@@ -9468,7 +9470,7 @@ window.csRender=function(){
   var box=$('cs-list'); if(!box) return;
   var G=csGet(), all=G.all, f=G.filters;
   // product drop-down (keeps the chosen value)
-  var sel=$('cs-pr'), cur=sel.value, names={}; all.forEach(function(c){ c.lines.forEach(function(l){ names[lc(l.product)]=l.product; }); });
+  var sel=$('cs-pr'), cur=sel.value, names={}, invS=csInvSet(); all.forEach(function(c){ c.lines.forEach(function(l){ if(invS&&!invS[lc(l.product)]) return; names[lc(l.product)]=l.product; }); });
   var opts='<option value="">All products</option>'+Object.keys(names).sort().map(function(k){ return '<option value="'+esc(k)+'">'+esc(names[k])+'</option>'; }).join('');
   if(sel.getAttribute('data-sig')!==opts){ sel.innerHTML=opts; sel.setAttribute('data-sig',opts); sel.value=cur; if(sel.value!==cur) sel.value=''; }
   var tp=0,tm=0,to=0,tb=0; G.custs.forEach(function(c){ tp+=c.t.pending; tm+=c.t.missing; to+=c.t.overdue; tb+=c.t.refCount; });
@@ -9506,6 +9508,7 @@ var REG_GROUPS=[], REG_KNOWN={};
 function regBuild(){
   REG_GROUPS=[]; REG_KNOWN={};
   [['MAIN','Main Stock'],['SUB','Sub Stock']].forEach(function(g){
+    var iv=csFilters().inv; if(iv&&iv!==g[0]) return;
     var c=[]; getStockData(g[0]).forEach(function(r){ var k=lc(r.name); if(!k||REG_KNOWN[k]) return; REG_KNOWN[k]=1; c.push({id:k,l:r.name}); });
     if(c.length) REG_GROUPS.push({g:g[1],c:c});
   });
@@ -9528,9 +9531,9 @@ var TH='border:1.5px solid #1e2a78;background:#eef2ff;color:#1e2a78;';
 function regTable(headRows,body,foot){ return '<style>#cs-matrix table{border-collapse:collapse;border:2px solid #1e2a78}#cs-matrix th,#cs-matrix td{border:1px solid #1e2a78;padding:6px 8px}#cs-matrix th{background:#eef2ff;color:#1e2a78}</style><table style="min-width:100%"><thead>'+headRows.h1+headRows.h2+'</thead><tbody>'+body+(foot||'')+'</tbody></table>'; }
 
 function regLog(){
-  var f=csFilters(), rows=[], X=null;
+  var f=csFilters(), rows=[], X=null, invS=csInvSet();
   function add(date,io,cust,phone,items,ref,src){
-    if(f.src&&src!==f.src) return; items=(items||[]).filter(function(i){ return n0(i.qty)>0; });
+    if(f.src&&src!==f.src) return; items=(items||[]).filter(function(i){ return n0(i.qty)>0&&(!invS||invS[lc(i.product)]); });
     if(f.prod) items=items.filter(function(i){ return lc(i.product)===f.prod; });
     if(!items.length) return;
     if(f.q&&lc(cust).indexOf(f.q)<0&&lc(ref).indexOf(f.q)<0&&String(phone||'').replace(/\D/g,'').indexOf(f.q.replace(/\D/g,'')||'\u0000')<0) return;
@@ -9636,7 +9639,7 @@ window.csPdf=function(keys){
         doc.setFillColor(15,23,42); doc.rect(0,0,W,16,'F');
         T('GARUDA CONSTRUCTION SERVICE',M,8,{size:13,bold:true,rgb:[255,255,255]}); T('Customer-wise Stock Report',M,13,{size:9,rgb:[203,213,225]});
         T('Date: '+fdt(G.today),W-M,8,{size:9,rgb:[255,255,255],align:'right'});
-        var fl=[]; if(G.filters.src) fl.push(G.filters.src); if(G.filters.prod) fl.push('Product: '+G.filters.prod); if(G.filters.od) fl.push('Overdue only'); if(G.filters.q&&!keys) fl.push('Search: '+G.filters.q);
+        var fl=[]; if(G.filters.inv) fl.push(G.filters.inv==='MAIN'?'Main inventory':'Sub inventory'); if(G.filters.src) fl.push(G.filters.src); if(G.filters.prod) fl.push('Product: '+G.filters.prod); if(G.filters.od) fl.push('Overdue only'); if(G.filters.q&&!keys) fl.push('Search: '+G.filters.q);
         T(fl.length?fl.join(' · '):(keys?'Selected customer':'All customers'),W-M,13,{size:8,rgb:[203,213,225],align:'right'});
         y=22;
       }
