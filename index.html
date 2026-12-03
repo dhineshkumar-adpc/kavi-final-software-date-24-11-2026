@@ -338,6 +338,7 @@ table.calc-tbl .badge{white-space:nowrap}
       <div class="tab"    onclick="swMain('backup')">🗄️ Backup</div>
       <div class="tab"    onclick="swMain('copyright')">© Copyright</div>
     </div>
+    <div id="lk-box"><button id="lk-btn" class="lk-btn" onclick="lkClick()" title="Admin Lock">🔓</button></div>
   </aside>
 
   <div class="main">
@@ -398,9 +399,10 @@ table.calc-tbl .badge{white-space:nowrap}
         <div class="fl"><label>Contact Number *</label><input id="d-phone" placeholder="+91 XXXXX XXXXX" type="tel"></div>
         <div class="fl"><label>Order Date</label><input id="d-date" type="date"></div>
       </div>
-      <div class="g2" style="margin-top:12px">
+      <div class="g3" style="margin-top:12px">
         <div class="fl"><label>OUT Date — Materials Leave *</label><input id="d-out" type="date" oninput="calcD()"></div>
         <div class="fl"><label>Expected IN / Return Date *</label><input id="d-in" type="date" oninput="calcD()"></div>
+        <div class="fl"><label>OUT Time <small style="text-transform:none;letter-spacing:0">(📦 Box)</small></label><input id="d-otime" type="time"></div>
       </div>
       <div class="dur" id="d-dur">Set OUT &amp; IN dates — duration calculates automatically</div>
       <div class="fl" style="margin-top:12px"><label>Site Address</label><input id="d-addr" placeholder="Construction site / address"></div>
@@ -469,9 +471,11 @@ table.calc-tbl .badge{white-space:nowrap}
         <div class="fl"><label>Customer Name *</label><input id="r-name" placeholder="Same as original"></div>
         <div class="fl"><label>Contact Number *</label><input id="r-phone" placeholder="+91 XXXXX XXXXX" type="tel"></div>
       </div>
-      <div class="g2" style="margin-top:12px">
+      <div class="g3" style="margin-top:12px">
         <div class="fl"><label>Original OUT Date</label><input id="r-out" type="date" oninput="calcR()"></div>
         <div class="fl"><label>Actual Return Date *</label><input id="r-back" type="date" oninput="calcR()"></div>
+        <div class="fl"><label>Original OUT Time <small style="text-transform:none;letter-spacing:0">(📦 Box)</small></label><input id="r-otime" type="time" oninput="calcR()"></div>
+        <div class="fl"><label>Return Time <small style="text-transform:none;letter-spacing:0">(📦 Box: 10 AM → next day 4 PM = 1 day)</small></label><input id="r-btime" type="time" oninput="calcR()"></div>
       </div>
       <div class="dur" id="r-dur" style="border-color:#c8eadf;color:var(--tl-d);background:var(--soft-tl)">Set OUT &amp; return dates — actual duration will calculate</div>
       <div class="fl" style="margin-top:12px"><label>Notes</label><input id="r-notes" placeholder="Condition of items, any remarks…"></div>
@@ -758,6 +762,8 @@ table.calc-tbl .badge{white-space:nowrap}
           </select>
         </div>
         <div class="fl"><label>Total Stock (pcs) *</label><input id="st-total" type="number" min="0" placeholder="0"></div>
+        <div class="fl"><label>அடி / Feet per piece <small style="text-transform:none;letter-spacing:0">(beam sheet — optional)</small></label><input id="st-feet" type="number" min="0" step="any" placeholder="0 = feet கணக்கு வேண்டாம்"></div>
+        <div class="fl"><label>📦 Box item? <small style="text-transform:none;letter-spacing:0">(10 AM → next day 4 PM = 1 day)</small></label><select id="st-box" style="width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:7px;font-size:13px;background:#fff;color:var(--tx)"><option value="">Auto (name-la "box" irundha)</option><option value="1">Yes — Box</option><option value="0">No</option></select></div>
       </div>
       <div class="acts"><button class="btn bg" onclick="addStockItem()">➕ Add Stock Item</button></div>
     </div>
@@ -767,7 +773,7 @@ table.calc-tbl .badge{white-space:nowrap}
       <div class="note">Product name and Total Stock can be edited (tap 💾 Save). <b>Out now</b> = pieces currently out with customers / sites; it is calculated automatically from your bills (dispatch, return, site) and stays correct when a bill is added, edited (+ / −) or deleted. Available = Total − Out now, so it can never be more than Total. If anything ever looks wrong, tap 🔄 Recalculate.</div>
       <div style="overflow-x:auto">
       <table>
-        <thead><tr><th>Product</th><th>Group</th><th>Total Stock</th><th>Out now</th><th>Available</th><th></th></tr></thead>
+        <thead><tr><th>Product</th><th>Group</th><th>Total Stock</th><th>Out now</th><th>Available</th><th title="Tick = bill-la Qty × Feet = மொத்த அடி kaattum">அடி கணக்கு / Feet per pc</th><th title="Box = OUT-day 10 AM to next day 4 PM is 1 day">📦 Box</th><th></th></tr></thead>
         <tbody id="stock-edit-tbody"></tbody>
       </table>
       </div>
@@ -2048,7 +2054,7 @@ function getStockData(sheet){
 function mapBill(s){
   return {
     id:s.id, billNo:s.bill_no, customer:s.customer, phone:s.phone, address:s.address,
-    outDate:s.out_date, inDate:s.in_date, days:s.days, months:s.months,
+    outDate:s.out_date, outTime:s.out_time||'', inDate:s.in_date, days:s.days, months:s.months,
     advance:s.advance, balance:s.balance, total:s.total, status:s.status,
     sheetType:s.sheet_type, collected:Number(s.collected)||0, loading:Number(s.loading)||0, discount:Number(s.discount)||0, extra:Number(s.extra)||0, extraNote:s.extra_note||'', less:Number(s.less)||0, extra2:Number(s.extra2)||0, extra2Note:s.extra2_note||'', vrent:Number(s.vrent)||0, vrentShow:s.vrent_show!==false, prevPending:Number(s.prev_pending)||0, prevPendingMode:s.prev_pending_mode||'',
     date: s.created_at ? new Date(s.created_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) : '',
@@ -2089,7 +2095,7 @@ function apiGetReturns(q,limit){
       var si=(orig&&orig.items||[]).find(function(x){ return String(x.product).trim().toLowerCase()===String(i.product).trim().toLowerCase(); })||{};
       var src=(i.price!==undefined||i.calc_type)?i:si, pr=Number(src.price)||0, ct=ctOf(src), mp=mpOf(src), q=Number(i.qty)||0;
       var amt=(i.amount!==undefined)?Number(i.amount)||0:rentFor({price:pr,monthPrice:mp,calcType:ct},q,Number(r.actual_days)||0);
-      return {name:i.product,qty:q,price:pr,monthPrice:mp,calcType:ct,amount:amt,group:i.group_type||'MAIN'};
+      return {name:i.product,qty:q,price:pr,monthPrice:mp,calcType:ct,amount:amt,group:i.group_type||'MAIN',boxDays:Number(i.box_days)||0};
     });
     var missingItems=[];
     var isLatestForBill = X.latestRet.get(r.original_bill_no)===r.id;
@@ -2103,7 +2109,7 @@ function apiGetReturns(q,limit){
     }
     return {
       id:r.id, returnBillNo:r.return_bill_no, originalBillNo:r.original_bill_no,
-      customer:r.customer, phone:r.phone, returnDate:r.return_date, outDate: orig?orig.out_date:null,
+      customer:r.customer, phone:r.phone, returnDate:r.return_date, returnTime:r.return_time||'', outTime:orig?(orig.out_time||''):'', outDate: orig?orig.out_date:null,
       actualDays:r.actual_days, actualMonths:r.actual_months,
       totalRental:r.total_rental, loading:Number(r.loading)||0, unloading:Number(r.unloading)||0, damage:Number(r.damage)||0, discount:Number(r.discount)||0, extra:Number(r.extra)||0, extraNote:r.extra_note||'', less:Number(r.less)||0, extra2:Number(r.extra2)||0, extra2Note:r.extra2_note||'', vrent:Number(r.vrent)||0, vrentShow:r.vrent_show!==false, prevPending:Number(r.prev_pending)||0, prevPendingMode:r.prev_pending_mode||'', prevAdvance:r.prev_advance,
       monthlyApplied:Number(r.monthly_applied)||0, collectedApplied:Number(r.collected_applied)||0,
@@ -2164,7 +2170,7 @@ function apiAddOrder(data){
   if(!items.length) return {status:'error', message:'No items on this bill'};
   var sale = {
     show: vbNewShow(), id: DB._sid++, bill_no:data.billNo, customer:data.customer, phone:data.phone, address:data.address||'',
-    sheet_type:data.sheetType||'MAIN', out_date:data.outDate||'', in_date:data.inDate||'',
+    sheet_type:data.sheetType||'MAIN', out_date:data.outDate||'', out_time:String(data.outTime||''), in_date:data.inDate||'',
     days:Number(data.days)||0, months:Number(data.months)||0,
     advance:Number(data.advance)||0, balance:Number(data.balance)||0, total:Number(data.total)||0, loading:Math.max(0,Number(data.loading)||0),
     discount:Math.max(0,Number(data.discount)||0), extra:Math.max(0,Number(data.extra)||0), extra_note:String(data.extraNote||'').trim(), less:Math.max(0,Number(data.less)||0), extra2:Math.max(0,Number(data.extra2)||0), extra2_note:String(data.extra2Note||'').trim(), vrent:Math.max(0,Number(data.vrent)||0), vrent_contact:String(data.vrentContact||''), vrent_show:data.vrentShow!==false, prev_pending:Math.max(0,Math.round(Number(data.prevPending)||0)), prev_pending_mode:String(data.prevPendingMode||''),
@@ -2192,15 +2198,15 @@ function apiAddReturn(data){
     }
   }
   var ret = {
-    show: vbNewShow(), id: DB._rid++, return_bill_no:data.returnBillNo, original_bill_no:data.originalBillNo,
-    customer:data.customer, phone:data.phone, return_date: data.returnDate || new Date().toISOString(),
+    show: vbNewShow(), id:DB._rid++, created_at:new Date().toISOString(), return_bill_no:data.returnBillNo, original_bill_no:data.originalBillNo,
+    customer:data.customer, phone:data.phone, return_date: data.returnDate || new Date().toISOString(), return_time:String(data.returnTime||''),
     actual_days:Number(data.actualDays)||0, actual_months:Number(data.actualMonths)||0,
     total_rental:Number(data.totalRental)||0, loading:Math.max(0,Number(data.loading)||0), unloading:Math.max(0,Number(data.unloading)||0), damage:Math.max(0,Number(data.damage)||0), discount:Math.max(0,Number(data.discount)||0), extra:Math.max(0,Number(data.extra)||0), extra_note:String(data.extraNote||'').trim(), less:Math.max(0,Number(data.less)||0), extra2:Math.max(0,Number(data.extra2)||0), extra2_note:String(data.extra2Note||'').trim(), vrent:Math.max(0,Number(data.vrent)||0), vrent_contact:String(data.vrentContact||''), vrent_show:data.vrentShow!==false, prev_pending:Math.max(0,Math.round(Number(data.prevPending)||0)), prev_pending_mode:String(data.prevPendingMode||''), prev_advance:Number(data.prevAdvance)||0,
     monthly_applied:Math.max(0,Number(data.monthlyApplied)||0), collected_applied:Math.max(0,Number(data.collectedApplied)||0),
     additional_pay:Number(data.additionalPay)||0, final_balance:fb,
     status: fb<=0?'FULLY PAID':'BALANCE DUE', notes:data.notes||'',
     calc_type: items.some(function(it){ return it.calcType==='monthly'; }) ? 'monthly' : 'daily',
-    items: items.map(function(it){ var ct=it.calcType==='monthly'?'monthly':'daily'; return {product:it.name, qty:Number(it.qty)||0, price:Number(it.price)||0, month_price:Number(it.monthPrice)||0, calc_type:ct, amount:Number(it.amount)||0, group_type:it.group||'MAIN'}; })
+    items: items.map(function(it){ var ct=it.calcType==='monthly'?'monthly':'daily'; var rec={product:it.name, qty:Number(it.qty)||0, price:Number(it.price)||0, month_price:Number(it.monthPrice)||0, calc_type:ct, amount:Number(it.amount)||0, group_type:it.group||'MAIN'}; if(Number(it.boxDays)>0) rec.box_days=Number(it.boxDays); return rec; })
   };
   DB.returns.push(ret);
   items.forEach(function(it){ updateInv(it.name, it.group||'MAIN', 'in_qty', Number(it.qty)||0); });
@@ -3108,9 +3114,12 @@ function addStockItem(){
   var tbl = group==='SUB' ? DB.invSub : DB.invMain;
   if(findInvRow(tbl, name)){ toast('⚠ This product already exists in that inventory'); return; }
   if(findInvRow(DB.invMain.concat(DB.invSub), name)){ toast('⚠ This product name is already in the other stock list (Main / Sub). Use a different name'); return; }
-  tbl.push({id:nextInvId(), product:name.trim(), total_stock:Math.max(0,total), in_qty:0, out_qty:0});
+  var newRow={id:nextInvId(), product:name.trim(), total_stock:Math.max(0,total), in_qty:0, out_qty:0};
+  var nf=Number(val('st-feet'))||0; if(el('st-feet') && el('st-feet').value!=='' ) newRow.feet=Math.max(0,nf);
+  var nb=el('st-box')?el('st-box').value:''; if(nb==='1') newRow.box=true; else if(nb==='0') newRow.box=false;
+  tbl.push(newRow);
   saveDB();
-  ['st-name','st-total'].forEach(function(id){ if(el(id)) el(id).value=''; });
+  ['st-name','st-total','st-feet'].forEach(function(id){ if(el(id)) el(id).value=''; }); if(el('st-box')) el('st-box').value='';
   toast('✅ Stock item added');
   loadStock();
   renderStockManage();
@@ -3126,6 +3135,9 @@ function stockRowHTML(r, group){
     '<td><input id="se-total-'+rid+'" type="number" min="0" value="'+total+'" style="'+numStyle+'"></td>'+
     '<td style="font-weight:700;color:var(--er)" id="se-out-'+rid+'" title="Pieces currently out with customers / sites (from bills)">'+now+(now>total?' ⚠':'')+'</td>'+
     '<td style="font-weight:700" id="se-avail-'+rid+'">'+avail+'</td>'+
+    (function(){ var ft=(typeof beamFeet==='function')?beamFeet(r.product):0, bx=(typeof isBoxItem==='function')?isBoxItem(r.product):false;
+      return '<td style="white-space:nowrap"><label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;text-transform:none;letter-spacing:0;margin:0;cursor:pointer"><input type="checkbox" id="se-fc-'+rid+'" '+(ft>0?'checked ':'')+'onchange="stFeetToggle(\''+rid+'\')" style="width:auto;margin:0"> அடி</label> <input id="se-ft-'+rid+'" type="number" min="0" step="any" value="'+(ft>0?ft:'')+'" placeholder="அடி/pc" '+(ft>0?'':'disabled ')+'style="'+numStyle+';width:66px" title="Oru piece-la ethanai adi (feet)"></td>'+
+        '<td style="white-space:nowrap"><label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;text-transform:none;letter-spacing:0;margin:0;cursor:pointer"><input type="checkbox" id="se-bx-'+rid+'" '+(bx?'checked ':'')+'style="width:auto;margin:0"> Box</label></td>'; })()+
     '<td style="white-space:nowrap">'+
       '<button class="btn bo" style="padding:5px 9px;font-size:11px" onclick="saveStockItem(\''+group+'\','+r.id+')">💾 Save</button> '+
       '<button class="btn br" style="padding:5px 9px;font-size:11px" onclick="deleteStockItem(\''+group+'\','+r.id+')">🗑</button>'+
@@ -3135,7 +3147,7 @@ function renderStockManage(){
   var tb=el('stock-edit-tbody'); if(!tb) return;
   var rows = DB.invMain.map(function(r){ return stockRowHTML(r,'MAIN'); })
     .concat(DB.invSub.map(function(r){ return stockRowHTML(r,'SUB'); }));
-  tb.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="6" style="color:var(--mu);font-size:12px;padding:10px">No stock items yet.</td></tr>';
+  tb.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="8" style="color:var(--mu);font-size:12px;padding:10px">No stock items yet.</td></tr>';
   // live-recalculate Available while the Total box is being edited
   DB.invMain.map(function(r){return {r:r,group:'MAIN'};}).concat(DB.invSub.map(function(r){return {r:r,group:'SUB'};})).forEach(function(x){
     var rid=x.group+'-'+x.r.id, inp=el('se-total-'+rid); if(!inp) return;
@@ -3144,6 +3156,12 @@ function renderStockManage(){
       if(av) av.textContent = Math.max(0, (Number(inp.value)||0)-now);
     });
   });
+}
+function stFeetToggle(rid){
+  var c=el('se-fc-'+rid), f=el('se-ft-'+rid); if(!c||!f) return;
+  f.disabled=!c.checked;
+  if(c.checked){ if(!(Number(f.value)>0)){ var n=(el('se-name-'+rid)||{}).value||'', m=String(n).match(/(\d+(?:\.\d+)?)\s*(?:feet|feed|foot|ft|அடி)/i)||String(n).match(/(\d+(?:\.\d+)?)/); if(m) f.value=m[1]; } f.focus(); }
+  else f.value='';
 }
 function saveStockItem(group, id){
   var rid=group+'-'+id;
@@ -3159,15 +3177,21 @@ function saveStockItem(group, id){
   if(total<stillOutNow){ toast('⚠ Total stock cannot be less than the '+stillOutNow+' pcs that are currently out'); return; }
   var dup = DB.invMain.concat(DB.invSub).find(function(r){ return r!==row && (r.product||'').trim().toLowerCase()===name.toLowerCase(); });
   if(dup){ toast('⚠ Another item with this name already exists'); return; }
+  var fcEl=el('se-fc-'+rid), ftEl=el('se-ft-'+rid), bxEl=el('se-bx-'+rid), newFeet, newBox;
+  if(fcEl && ftEl){ newFeet = fcEl.checked ? (Number(ftEl.value)||0) : 0; if(fcEl.checked && !(newFeet>0)){ toast('⚠ அடி / Feet per piece போடுங்க (எ.கா. 2)'); return; } }
+  if(bxEl){ newBox = !!bxEl.checked; }
   var oldName = row.product, renamed = (String(oldName||'')!==name);
   if(renamed){ var nb=renameProductEverywhere(oldName,name); if(nb) toast('✏ Name updated in '+nb+' bill line(s) too'); }
   row.product = name;
   row.total_stock = total;
+  if(newFeet!==undefined){ row.feet=newFeet; try{ var pe=pxEntry(name); if(pe && newFeet<=0) delete pe.feet; }catch(e){} }
+  if(newBox!==undefined){ var autoBox=/box|பாக்ஸ்|பெட்டி/i.test(name); if(newBox===autoBox && row.box===undefined){} else row.box=newBox; }
   reconcileStock();
   saveDB();
   toast('✅ Stock item updated');
   loadStock();
   if(renamed){ try{ loadPending(); }catch(e){} try{ if(typeof refreshAlerts==='function') refreshAlerts(); }catch(e){} }
+  try{ if(typeof pxRefreshForms==='function') pxRefreshForms(); }catch(e){}
   renderStockManage();
 }
 // Clears just this item's Out & In counters (e.g. to wipe a wrong manual entry) — Total Stock is untouched.
@@ -3311,7 +3335,7 @@ function calcR(){
   var d=dur(el('r-out').value,el('r-back').value);
   el('r-dur').textContent=d.ok?'Actual: '+d.days+' days = '+d.months+' month(s)':'Set OUT & return dates';
   el('r-sum-dur').textContent=d.ok?d.days+'d / '+d.months+'mo':'Set dates above';
-  var total=0;
+  var total=0, boxN=0;
   ALL_PRODUCTS.forEach(function(p){
     var qEl=el('rq-'+p.id); var qty=qEl?(parseInt(qEl.value)||0):0;
     rQty[p.id]=qty;
@@ -3319,9 +3343,12 @@ function calcR(){
     var mrate=parseFloat(el('rmp-'+p.id)?el('rmp-'+p.id).value:0)||0, ctype=(el('rct-'+p.id)&&el('rct-'+p.id).value==='monthly')?'monthly':'daily';
     var cell=el('rs-'+p.id); if(!cell)return;
     if(qty===0||!d.ok){cell.textContent='₹ 0';cell.style.color='var(--mu)';return;}
-    var sub=calcItemAmount(qty,d.days,price,mrate,ctype);
-    cell.textContent=ru(sub);cell.style.color='var(--tl-d)';total+=sub;
+    var isBx=isBoxItem(p.name), dd=isBx?boxDaysFor(p.name,el('r-out').value,el('r-back').value,(el('r-btime')?el('r-btime').value:''),d.days,(el('r-otime')?el('r-otime').value:'')):d.days;
+    if(isBx) boxN=Math.max(boxN,dd);
+    var sub=calcItemAmount(qty,dd,price,mrate,ctype);
+    cell.textContent=ru(sub)+(isBx?' · 📦 '+dd+'d':'');cell.style.color='var(--tl-d)';total+=sub;
   });
+  if(boxN>0&&d.ok){ el('r-dur').textContent+=' · 📦 Box: '+boxN+' day(s) (OUT-day 10 AM → next day 4 PM = 1 day)'; }
   // Advance and the monthly (30-day) rent already collected are two separate, already-paid components.
   var adv=Math.max(0,parseFloat(el('r-prev').value)||0);
   var monthly=Math.max(0,Number(window.__rMonthlyLeft)||0);
@@ -3388,7 +3415,7 @@ function buildDObj(peek){
   return {billNo:peek?peekBN():newBN(),date:(function(){var n=new Date();return String(n.getDate()).padStart(2,'0')+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+n.getFullYear();})(),
     calcType:items.some(function(i){return i.calcType==='monthly';})?'monthly':'daily',
     customer:val('d-name'),phone:val('d-phone'),address:val('d-addr'),
-    outDate:el('d-out').value,inDate:el('d-in').value,days:c.days,months:c.months,
+    outDate:el('d-out').value,outTime:(el('d-otime')?el('d-otime').value:''),inDate:el('d-in').value,days:c.days,months:c.months,
     items:items,total:c.total,loading:c.loading,discount:c.disc,extra:c.extra,extraNote:val('d-extra-note'),less:c.less,extra2:c.extra2,extra2Note:'',vrent:Math.max(0,Number(val('d-vrent'))||0),vrentContact:val('d-vcon'),vrentShow:(el('d-vshow')?el('d-vshow').checked:true),prevPending:ppRead('d').amt,prevPendingMode:ppRead('d').mode,advance:c.adv,balance:c.bal,sheetType:sType,action:'addOrder'};
 }
 function buildRObj(peek){
@@ -3397,12 +3424,12 @@ function buildRObj(peek){
     var price=parseFloat(el('rp-'+p.id)?el('rp-'+p.id).value:0)||0;
     var mrate=parseFloat(el('rmp-'+p.id)?el('rmp-'+p.id).value:0)||0, ctype=(el('rct-'+p.id)&&el('rct-'+p.id).value==='monthly')?'monthly':'daily';
     var miss=Math.max(0,(rDispatched[p.id]||0)-rQty[p.id]);
-    return {name:p.name,qty:rQty[p.id],price:price,monthPrice:mrate,calcType:ctype,type:(ctype==='monthly'?'1 month + extra days':'per day'),amount:calcItemAmount(rQty[p.id],c.days,price,mrate,ctype),missing:miss,group:p.group};
+    return {name:p.name,qty:rQty[p.id],price:price,monthPrice:mrate,calcType:ctype,type:(ctype==='monthly'?'1 month + extra days':'per day'),amount:calcItemAmount(rQty[p.id],(isBoxItem(p.name)?boxDaysFor(p.name,el('r-out').value,el('r-back').value,(el('r-btime')?el('r-btime').value:''),c.days,(el('r-otime')?el('r-otime').value:'')):c.days),price,mrate,ctype),missing:miss,group:p.group,boxDays:(isBoxItem(p.name)?boxDaysFor(p.name,el('r-out').value,el('r-back').value,(el('r-btime')?el('r-btime').value:''),c.days,(el('r-otime')?el('r-otime').value:'')):0)};
   });
   return {returnBillNo:peek?peekBN():newBN(),originalBillNo:val('r-bill'),
     date:(function(){var n=new Date();return String(n.getDate()).padStart(2,'0')+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+n.getFullYear();})(),
     customer:val('r-name'),phone:val('r-phone'),
-    outDate:el('r-out').value,returnDate:el('r-back').value,
+    outDate:el('r-out').value,outTime:(el('r-otime')?el('r-otime').value:''),returnDate:el('r-back').value,returnTime:(el('r-btime')?el('r-btime').value:''),
     actualDays:c.days,actualMonths:c.months,
     items:items,totalRental:c.total,loading:rLoading,unloading:c.unloading,damage:c.damage,discount:c.disc,extra:c.extra,extraNote:val('r-extra-note'),less:c.less,extra2:c.extra2,extra2Note:'',vrent:Math.max(0,Number(val('r-vrent'))||0),vrentContact:val('r-vcon'),vrentShow:(el('r-vshow')?el('r-vshow').checked:true),prevPending:ppRead('r').amt,prevPendingMode:ppRead('r').mode,prevAdvance:c.prev,monthlyApplied:c.monthly,collectedApplied:c.coll,additionalPay:c.addP,finalBalance:c.fb,
     notes:val('r-notes'),sheetType:'MAIN',action:'addReturn'};
@@ -4553,7 +4580,7 @@ function fillRet(b){
   el('r-bill').value=b.billNo||'';
   el('r-name').value=b.customer||'';
   el('r-phone').value=b.phone||'';
-  el('r-out').value=toISODate(b.outDate);
+  el('r-out').value=toISODate(b.outDate); if(el('r-otime')) el('r-otime').value=b.outTime||'';
   if(!el('r-back').value) el('r-back').value=td();
   // fresh start for the money fields whenever a bill is picked
   el('r-addpay').value=''; el('r-notes').value=''; if(el('r-damage')) el('r-damage').value=''; if(el('r-unloading')) el('r-unloading').value='';
@@ -4657,6 +4684,9 @@ var VB_SHEET_CSS =
   '.vbs td.vb-a{text-align:right;font-weight:600;font-size:15px;padding-right:9px;white-space:nowrap;}'+
   '.vbs td.vb-l{font-weight:600;font-size:16px;text-align:left;}'+
   '.vbs td.vb-t{font-weight:700;font-size:17px;}'+
+  '.vbs td.vb-f{text-align:center;font-weight:700;font-size:15px;line-height:1.1;}.vbs td.vb-f small{display:block;font-weight:500;font-size:10.5px;line-height:1.1;margin:0;}'+
+  '.vbs table.vb-ft th{font-size:12.5px;letter-spacing:0;}'+
+  '.vbs tr.vb-sub td{font-weight:800;background:#f1f3f6 !important;}.vbs tr.vb-sub td.vb-d{font-size:14px;}'+
   '.vbs .vb-terms{border:2px solid #1d2433;border-top:0;padding:4px 8px 6px !important;font-family:"Noto Sans Tamil Bill","VB Inter",Arial,sans-serif;font-size:13.5px;line-height:1.65;font-weight:600;}'+
   '.vbs .vb-terms p{margin:0;}'+
   '.vbs .vb-sign{border:2px solid #1d2433;border-top:0;height:30mm;position:relative;}'+
@@ -4687,19 +4717,29 @@ function vbSheetHTML_base(o){
   var items=o.items||[];
   var tailN=(o.tail||[]).length;
   var n=Math.max(items.length, (o.padTo!==undefined&&o.padTo!==null)?o.padTo:Math.max(0,16-tailN));
-  var no0=o.startNo||1;
+  var no0=o.startNo||1, sn=no0-1;
+  var hasFeet=(o.feetCol===true)||items.some(function(x){ return x && x.feet!==undefined && x.feet!==null && x.feet!==''; });
+  var nCols=hasFeet?5:4;
+  function feetCell(it){ return hasFeet?('<td class="vb-f">'+(it.feet===undefined||it.feet===null||it.feet===''?'':esc(String(it.feet)))+(it.feetNote?'<small>'+esc(it.feetNote)+'</small>':'')+'</td>'):''; }
   for(var i=0;i<n;i++){
     var it=items[i];
     if(it){
-      rows+='<tr><td class="vb-c">'+(no0+i)+'</td><td class="vb-c">'+(it.qty===undefined||it.qty===null?'':esc(String(it.qty)))+'</td>'+
-        '<td class="vb-d">'+esc(it.name||'')+(it.detail?'<small>'+esc(it.detail)+'</small>':'')+'</td>'+
-        '<td class="vb-a">'+(it.amt===undefined||it.amt===null||it.amt===''?'':vbRs(it.amt))+'</td></tr>';
+      var qT=(it.qty===undefined||it.qty===null?'':esc(String(it.qty)));
+      var amT=(it.amt===undefined||it.amt===null||it.amt===''?'':vbRs(it.amt));
+      if(it.sub){
+        rows+='<tr class="vb-sub"><td></td><td class="vb-c">'+qT+'</td><td class="vb-d">'+esc(it.name||'')+'</td>'+feetCell(it)+'<td class="vb-a">'+amT+'</td></tr>';
+      } else {
+        sn++;
+        rows+='<tr><td class="vb-c">'+sn+'</td><td class="vb-c">'+qT+'</td>'+
+          '<td class="vb-d">'+esc(it.name||'')+(it.detail?'<small>'+esc(it.detail)+'</small>':'')+'</td>'+feetCell(it)+
+          '<td class="vb-a">'+amT+'</td></tr>';
+      }
     } else {
-      rows+='<tr><td></td><td></td><td></td><td></td></tr>';
+      rows+='<tr>'+new Array(nCols+1).join('<td></td>')+'</tr>';
     }
   }
   (o.tail||[]).forEach(function(t){
-    rows+='<tr><td></td><td></td><td class="vb-l'+(t.bold?' vb-t':'')+'">'+esc(t.label)+'</td>'+
+    rows+='<tr><td></td><td></td><td class="vb-l'+(t.bold?' vb-t':'')+'"'+(hasFeet?' colspan="2"':'')+'>'+esc(t.label)+'</td>'+
       '<td class="vb-a'+(t.bold?' vb-t':'')+'"'+(t.color?' style="color:'+t.color+'"':'')+'>'+
       (t.value===undefined||t.value===null||t.value===''?'':(typeof t.value==='number'?vbRs(t.value):esc(String(t.value))))+'</td></tr>';
   });
@@ -4725,8 +4765,8 @@ function vbSheetHTML_base(o){
       '<div>'+line('To.',o.toName||'','',0,lFs)+line('',o.toLine2||'','',0,lFs)+line('',o.toLine3||'','',0,lFs)+line('Phone No',o.toPhone||'','8mm')+'</div>'+
       '<div>'+line('Site',sl[0]||'','',0,rFs)+line('',sl[1]||'','',0,rFs)+line('',sl[2]||'','',0,rFs)+line('Phone No',o.sitePhone||'')+'</div>'+
     '</div>'+
-    '<table><colgroup><col style="width:11%"/><col style="width:17%"/><col style="width:48%"/><col style="width:24%"/></colgroup>'+
-      '<thead><tr><th>\u0BB5.\u0B8E\u0BA3\u0BCD.</th><th>\u0B8E\u0BA3\u0BCD\u0BA3\u0BBF\u0B95\u0BCD\u0B95\u0BC8</th><th>\u0BB5\u0BBF\u0BAA\u0BB0\u0BAE\u0BCD</th><th>'+esc(o.colHead||'\u0BA4\u0BCA\u0B95\u0BC8')+'</th></tr></thead>'+
+    '<table'+(hasFeet?' class="vb-ft"':'')+'><colgroup>'+(hasFeet?'<col style="width:11%"/><col style="width:16%"/><col style="width:36%"/><col style="width:14%"/><col style="width:23%"/>':'<col style="width:11%"/><col style="width:17%"/><col style="width:48%"/><col style="width:24%"/>')+'</colgroup>'+
+      '<thead><tr><th>\u0BB5.\u0B8E\u0BA3\u0BCD.</th><th>\u0B8E\u0BA3\u0BCD\u0BA3\u0BBF\u0B95\u0BCD\u0B95\u0BC8</th><th>\u0BB5\u0BBF\u0BAA\u0BB0\u0BAE\u0BCD</th>'+(hasFeet?'<th>\u0B85\u0B9F\u0BBF (Feet)</th>':'')+'<th>'+esc(o.colHead||'\u0BA4\u0BCA\u0B95\u0BC8')+'</th></tr></thead>'+
       '<tbody>'+rows+'</tbody></table>'+
     '<div class="vb-terms">'+
       '<p>1. மேற்படி பொருளை திருப்பித் தரும்போது சுத்தம் செய்து, ஆயில் போட்டு கொடுக்க வேண்டும்.</p>'+
@@ -4913,7 +4953,7 @@ function vbBillOpts(b,isR){
   var ms=b.isSite?null:scMissingInfo(b);
   (b.items||[]).forEach(function(it){
     var qShow=(Number(it.qty)||0)-(ms?(ms.sub[vbKey(it.name)]||0):0); if(qShow<=0) return;
-    var det=it.detailText!==undefined?it.detailText:(it.price>0 && typeof b.actualDays==='number')?rentDetailText(b.outDate,b.returnDate,b.actualDays,it.price,ctOf(it),mpOf(it),false):'';
+    var det=it.detailText!==undefined?it.detailText:(it.price>0 && typeof b.actualDays==='number')?(it.boxDays>0?boxDetailText(b,it):rentDetailText(b.outDate,b.returnDate,b.actualDays,it.price,ctOf(it),mpOf(it),false)):'';
     if(it.missing>0) det+=(det?'  ':'')+'\u26A0 '+it.missing+' '+VB_L.missing;
     items.push({qty:qShow, name:it.name, detail:det, amt:(Number(it.amount)>0?it.amount:''), price:it.price, mp:mpOf(it), ct:ctOf(it)});
   });
@@ -4994,18 +5034,19 @@ function vbEnsureSheetStyle(){
 function vbSplitSheets(o){
   var tail=o.tail||[], items=(o.items||[]).slice();
   var capLast=Math.max(1,16-tail.length), pages=[], no=1;
+  var fc=items.some(function(x){ return x && x.feet!==undefined && x.feet!==null && x.feet!==''; });
   while(items.length>capLast){
     var chunk=items.splice(0,16);
-    pages.push(Object.assign({},o,{items:chunk,tail:[],startNo:no,padTo:16}));
-    no+=chunk.length;
+    pages.push(Object.assign({},o,{items:chunk,tail:[],startNo:no,padTo:16,feetCol:fc}));
+    no+=chunk.filter(function(x){ return !x.sub; }).length;
   }
-  pages.push(Object.assign({},o,{items:items,startNo:no,padTo:capLast}));
+  pages.push(Object.assign({},o,{items:items,startNo:no,padTo:capLast,feetCol:fc}));
   return pages;
 }
 // ── Show / hide switches (side panel of the bill view) ─────────────────────────
 // The choice is saved on the bill itself. The screen view, PDF, auto-download, print and WhatsApp all go through
 // vbOutputOpts(), so what is seen on screen is exactly what the customer gets. Totals never change.
-function vbPrefShow(){ var p=(DB.prefs&&DB.prefs.billShow)||{}; return {disc:p.disc!==false, add:p.add===true, amt:p.amt!==false}; }
+function vbPrefShow(){ var p=(DB.prefs&&DB.prefs.billShow)||{}; return {disc:p.disc!==false, add:p.add===true, amt:p.amt!==false, det:p.det!==false, feet:p.feet!==false, vrent:p.vrent!==false}; }
 function vbNewShow(){ return vbPrefShow(); }
 // bill number -> where its choice is stored. null = not a saved bill (preview of a new one, or a 30-day bill)
 function vbShowRec(key){
@@ -5041,6 +5082,9 @@ function vbApplyShow(o){
   tail=tail.filter(function(t){ return !t.adj; });
   var items=o.items;
   if(st.amt===false) items=(items||[]).map(function(it){ return Object.assign({},it,{amt:''}); });
+  if(st.det===false) items=(items||[]).map(function(it){ return it.sub?it:Object.assign({},it,{detail:''}); });
+  if(st.feet===false) items=(items||[]).map(function(it){ return it.feetNote?Object.assign({},it,{feetNote:''}):it; });
+  if(st.vrent===false) tail=tail.filter(function(t){ return t.label!==VB_L.vrent; });
   return Object.assign({},o,{tail:tail, items:items, applied:true});
 }
 function vbShowSet(kind,on){
@@ -5068,6 +5112,10 @@ function vbSidePanel(o){
   var hasAmt=(o.items||[]).some(function(it){ return it.amt!==''&&it.amt!==undefined&&it.amt!==null; });
   var h='<div class="vb-side"><div class="vb-side-h">🖨 Bill-ல காட்டு</div>';
   if(!vbIsMonthlyKey(o.showKey)&&!/\|miss$/.test(o.showKey)) h+=charge('disc','தள்ளுபடி / Discount')+charge('add','கூடுதல் கட்டணம்');
+  var hasDet=(o.items||[]).some(function(it){ return it.detail; }), hasFeetR=(o.items||[]).some(function(it){ return it.feet!==undefined&&it.feet!==null&&it.feet!==''; }), hasVr=tail.some(function(t){ return t.label===VB_L.vrent; });
+  h+=sw('vbsw-det','பொருள் விவரம் (தேதி · நாள் · rate)',hasDet?1:0,st.det!==false,"vbShowSet('det',this.checked)",hasDet?'ஒவ்வொரு பொருளுக்கும் கீழே சிறிய வரி':'இந்த bill-ல இல்லை');
+  h+=sw('vbsw-feet','Qty × அடி (எ.கா. 2 × 10)',hasFeetR?1:0,st.feet!==false,"vbShowSet('feet',this.checked)",hasFeetR?'அடி column-உம் மொத்த அடி-யும் எப்போதும் இருக்கும்':'இந்த bill-ல இல்லை');
+  h+=sw('vbsw-vrent','வண்டி வாடகை',hasVr?1:0,st.vrent!==false,"vbShowSet('vrent',this.checked)",hasVr?'Row மட்டும் — Total மாறாது':'இந்த bill-ல இல்லை');
   h+=sw('vbsw-amt','பொருளுக்கு நேரே தொகை',hasAmt?1:0,st.amt!==false,"vbShowSet('amt',this.checked)",hasAmt?'எல்லா பொருட்களுக்கும்':'இந்த bill-ல இல்லை');
   if(o.rentSwitch) h+=sw('bm-rent-on','மொத்த வாடகை row',1,vbRentOn(),'vbRentSet(this.checked)','Full Site Bill மட்டும்');
   return h+'<div class="vb-side-n">✔ = bill-ல வரும். இங்க தெரியுற மாதிரியே PDF / Print / WhatsApp-ல போகும். Total மாறாது.</div></div>';
@@ -6175,7 +6223,7 @@ function markAttendance(){
   if(!empId){ toast('⚠ Add an employee first'); return; }
   var date=val('a-date');
   if(!date){ toast('⚠ Select a date'); return; }
-  DB.attendance.push({id:DB._aid++, emp_id:Number(empId), date:date, status:el('a-status').value, check_in:val('a-in'), check_out:val('a-out'), overtime:Number(val('a-ot'))||0, notes:val('a-notes')});
+  DB.attendance.push({id:DB._aid++, created_at:new Date().toISOString(), emp_id:Number(empId), date:date, status:el('a-status').value, check_in:val('a-in'), check_out:val('a-out'), overtime:Number(val('a-ot'))||0, notes:val('a-notes')});
   saveDB();
   el('a-in').value=''; el('a-out').value=''; el('a-ot').value=''; el('a-notes').value='';
   toast('✅ Attendance saved');
@@ -6214,7 +6262,7 @@ function addSalary(){
   var allow=Number(val('s-allow'))||0, ded=Number(val('s-ded'))||0, adv=Number(val('s-adv'))||0;
   var net=Math.max(0, basic+allow-ded);
   var bal=Math.max(0, net-adv);
-  DB.salaries.push({id:DB._slid++, emp_id:Number(empId), month:month, basic:basic, allowances:allow, deductions:ded, advance:adv, net:net, balance:bal, status: bal<=0?'PAID':'PENDING'});
+  DB.salaries.push({id:DB._slid++, created_at:new Date().toISOString(), emp_id:Number(empId), month:month, basic:basic, allowances:allow, deductions:ded, advance:adv, net:net, balance:bal, status: bal<=0?'PAID':'PENDING'});
   saveDB();
   ['s-basic','s-allow','s-ded','s-adv'].forEach(function(id){ el(id).value=''; });
   el('s-net').textContent='Net Payable: ₹ 0';
@@ -6366,7 +6414,7 @@ function downloadSalarySlip(id){
 function addExpense(){
   var amt=Number(val('ex-amt'))||0;
   if(amt<=0){ toast('⚠ Enter a valid amount'); return; }
-  DB.expenses.push({id:DB._exid++, category:el('ex-cat').value, amount:amt, date:val('ex-date')||td(), notes:val('ex-notes')});
+  DB.expenses.push({id:DB._exid++, created_at:new Date().toISOString(), category:el('ex-cat').value, amount:amt, date:val('ex-date')||td(), notes:val('ex-notes')});
   saveDB();
   el('ex-amt').value=''; el('ex-notes').value='';
   toast('✅ Expense saved');
@@ -6394,7 +6442,7 @@ function deleteExpense(id){
 function addIncome(){
   var amt=Number(val('in-amt'))||0, src=val('in-src');
   if(!src||amt<=0){ toast('⚠ Enter source and a valid amount'); return; }
-  DB.incomes.push({id:DB._inid++, source:src, amount:amt, date:val('in-date')||td(), notes:val('in-notes')});
+  DB.incomes.push({id:DB._inid++, created_at:new Date().toISOString(), source:src, amount:amt, date:val('in-date')||td(), notes:val('in-notes')});
   saveDB();
   el('in-src').value=''; el('in-amt').value=''; el('in-notes').value='';
   toast('✅ Income saved');
@@ -6448,7 +6496,7 @@ function addMaintenance(){
     if(!(pd>0)||pd>=cost){ toast('⚠ Partly Paid-னா, Repair Cost-ஐ விட குறைவா Amount Paid போடுங்க'); return; }
     payments.push({id:1,date:date,amount:pd,mode:'Cash',note:'Part payment at entry'});
   }
-  var rec={id:DB._mid++, item:item, issue:issue, date:date, cost:cost, status:el('m-status').value, notes:val('m-notes'), vendor:val('m-vendor'), payments:payments, paid:0, payStatus:'Unpaid'};
+  var rec={id:DB._mid++, created_at:new Date().toISOString(), item:item, issue:issue, date:date, cost:cost, status:el('m-status').value, notes:val('m-notes'), vendor:val('m-vendor'), payments:payments, paid:0, payStatus:'Unpaid'};
   if(rec.status==='Completed') rec.completedDate=td();
   mtRecalcPay(rec); if(ps==='Paid'&&cost<=0) rec.payStatus='Paid';
   DB.maintenance.push(rec);
@@ -8089,7 +8137,7 @@ function hrEmpSave(){
   var jobs=[]; DOC_FIELDS.forEach(function(df){ jobs.push(compressImageFile(el('hrdoc-'+df[0]+'-f').files[0])); jobs.push(compressImageFile(el('hrdoc-'+df[0]+'-b').files[0])); });
   Promise.all(jobs).then(function(res){
     var e=id?empById(id):null, isNew=!e;
-    if(isNew) e={id:DB._eid++,docs:{},performance:[],created_at:new Date().toISOString()};
+    if(isNew) e={id:DB._eid++, created_at:new Date().toISOString(),docs:{},performance:[],created_at:new Date().toISOString()};
     e.name=name; e.phone=phone; e.join_date=val('he-join'); e.notes=val('he-notes');
     e.pay={type:val('he-ptype')==='hour'?'hour':'day',rate:Number(val('he-rate'))||0,hoursPerDay:Number(val('he-hpd'))||8,otRate:Number(val('he-ot'))||0,allowance:Number(val('he-allow'))||0};
     e.docs=e.docs||{};
@@ -8276,7 +8324,7 @@ function hrMarkAtt(){
 function hrMarkAllPresent(){
   var date=val('am-date'); if(!date){ toast('⚠ Select a date'); return; }
   if(!DB.employees.length){ toast('⚠ No employees'); return; }
-  var n=0; DB.employees.forEach(function(e){ if(!DB.attendance.some(function(a){ return a.emp_id===e.id&&a.date===date; })){ DB.attendance.push({id:DB._aid++,emp_id:e.id,date:date,status:'Present',check_in:'',check_out:'',overtime:0,notes:''}); n++; } });
+  var n=0; DB.employees.forEach(function(e){ if(!DB.attendance.some(function(a){ return a.emp_id===e.id&&a.date===date; })){ DB.attendance.push({id:DB._aid++, created_at:new Date().toISOString(),emp_id:e.id,date:date,status:'Present',check_in:'',check_out:'',overtime:0,notes:''}); n++; } });
   saveDB(); toast('✅ '+n+' employee(s) marked Present'+(n<DB.employees.length?' (others already had a record)':'')); renderAttendance();
 }
 function hrAttFiltered(){
@@ -8353,7 +8401,7 @@ function hrSaveSalary(empId,month,v){
   var gross=round2(Math.max(0,v.basic+v.ot+v.allow-v.ded));
   if(v.adv>gross+0.001) return {err:'Advance cut is more than the salary'};
   if(v.adv>c.advOut+0.001) return {err:'Advance cut is more than the outstanding advance (₹'+fmt(c.advOut)+')'};
-  var rec=ex||{id:DB._slid++,emp_id:empId,month:month,payments:[]};
+  var rec=ex||{id:DB._slid++, created_at:new Date().toISOString(),emp_id:empId,month:month,payments:[]};
   if(ex&&!rec.payments){ rec.payments=[]; if(Number(rec.advance)>Number(rec.adv_recovered||0)) rec.payments.push({id:uid(),date:month+'-28',amount:round2(Number(rec.advance)-Number(rec.adv_recovered||0)),method:'Cash',notes:'Earlier payment'}); }
   Object.assign(rec,{basic:round2(v.basic),ot_amount:round2(v.ot),allowances:round2(v.allow),deductions:round2(v.ded),adv_recovered:round2(v.adv),net:gross,
     pay_type:c.pay.type,rate:c.pay.rate,ot_rate:c.pay.otRate,days:c.days,hours:c.hours,ot_hours:c.ot,att:{present:c.present,half:c.half,absent:c.absent,leave:c.leave}});
@@ -9059,7 +9107,8 @@ window.edEditReturn=function(rno){
   var calc=function(){
     collectRows(rows); var vrIn=vehIn();
     var d=dur(orig.out_date,g('ed-ret')), total=0;
-    rows.forEach(function(x){ if(x.qty>0&&d.ok) total+=calcItemAmount(x.qty,d.days,num(x.price),num(x.monthPrice),x.calcType==='monthly'?'monthly':'daily'); });
+    var bdays=function(x){ return (r.return_time!==undefined&&isBoxItem(x.product))?boxDaysFor(x.product,orig.out_date,g('ed-ret'),r.return_time,d.days,orig.out_time):d.days; };
+    rows.forEach(function(x){ if(x.qty>0&&d.ok) total+=calcItemAmount(x.qty,bdays(x),num(x.price),num(x.monthPrice),x.calcType==='monthly'?'monthly':'daily'); });
     var fb=round2(total+loading+gn('ed-unl')+gn('ed-dmg')+gn('ed-extra')+vrIn-gn('ed-disc')-prev-gn('ed-addp')-settled);
     $('ed-sum').innerHTML='<span>OUT: <b>'+fdt(orig.out_date)+'</b></span><span>Actual: <b>'+(d.ok?d.days+'d / '+d.months+'mo':'check date')+'</b></span><span>Rental: <b>'+R(total)+'</b></span>'+
       (prev>0?'<span>Advance/collected earlier: <b>'+R(prev)+'</b></span>':'')+(settled>0?'<span>Settled later: <b>'+R(settled)+'</b></span>':'')+
@@ -9085,7 +9134,9 @@ window.edEditReturn=function(rno){
     { var _pp=ppRead('ed'); r.prev_pending=_pp.amt; r.prev_pending_mode=_pp.mode; }
     vehTripSync(rno,r.return_date,r.customer+' · Return of '+r.original_bill_no,vv);
     r.final_balance=c.fb; r.status=c.fb<=0?'FULLY PAID':'BALANCE DUE';
-    r.items=mapSaleItems(active,c.d.days).map(function(i){ delete i.rent_type; return i; });
+    r.items=mapSaleItems(active,c.d.days).map(function(i){ delete i.rent_type;
+      if(r.return_time!==undefined && isBoxItem(i.product)){ var bd=boxDaysFor(i.product,orig.out_date,g('ed-ret'),r.return_time,c.d.days,orig.out_time); i.box_days=bd; i.amount=calcItemAmount(i.qty,bd,i.price,i.month_price,i.calc_type); }
+      return i; });
     r.calc_type=active.some(function(x){return x.calcType==='monthly';})?'monthly':'daily';
     payLogFor(rno).forEach(function(p){ p.customer=r.customer; p.phone=r.phone; });
     auditLog('EDIT_RETURN',r.customer+' · '+rno+' · ₹'+c.total,rno);
@@ -9659,7 +9710,15 @@ function trimN(v){ v=r2(v); return String(v%1===0?v:v.toFixed(2).replace(/0+$/,'
 window.pxDB=function(){ if(!DB.prices||typeof DB.prices!=='object') DB.prices={on:true,items:{}}; if(!DB.prices.items) DB.prices.items={}; if(DB.prices.on===undefined) DB.prices.on=true; return DB.prices; };
 window.pxEntry=function(name){ var P=DB.prices; return (P&&P.items&&P.items[lc(name)])||null; };
 // feet in one piece (0 = not a per-foot item)
+// the Stock tab ("அடி கணக்கு" tick + feet per piece) decides which items are counted in feet
+window.stockRowFor=function(name){
+  var k=lc(name); if(!k) return null; var a=(DB.invMain||[]).concat(DB.invSub||[]);
+  for(var i=0;i<a.length;i++){ if(lc(a[i].product)===k) return a[i]; }
+  return null;
+};
+window.stockFeetSet=function(name){ var r=stockRowFor(name); return !!(r && r.feet!==undefined && r.feet!==null); };
 window.beamFeet=function(name){
+  var sr=stockRowFor(name); if(sr && sr.feet!==undefined && sr.feet!==null){ return nn(sr.feet)>0?nn(sr.feet):0; }
   var e=pxEntry(name); if(e&&nn(e.feet)>0) return nn(e.feet);
   if(!/beam/i.test(String(name||''))) return 0;
   var m=String(name).match(/(\d+(?:\.\d+)?)\s*(?:feet|feed|foot|ft|அடி)/i); return m?parseFloat(m[1]):0;
@@ -9685,7 +9744,7 @@ window.pxRender=function(){
   rows.forEach(function(x){
     var name=x.r.product, id=x.g+'-'+x.r.id, e=pxEntry(name)||{}, ft=beamFeet(name), pp=pxPiece(name);
     h+='<tr><td><b>'+esc(name)+'</b></td><td>'+(x.g==='SUB'?'Sub':'Main')+'</td>'+
-      '<td><input id="px-f-'+id+'" type="number" min="0" step="any" value="'+(ft>0?ft:'')+'" placeholder="—" style="width:78px" oninput="pxLive(\''+id+'\')"></td>'+
+      '<td><input id="px-f-'+id+'" type="number" min="0" step="any" value="'+(ft>0?ft:'')+'" placeholder="—" style="width:78px" oninput="pxLive(\''+id+'\')"'+(stockFeetSet(name)?' disabled title="Stock tab-la set pannunga (அடி கணக்கு)"':'')+'></td>'+
       '<td><input id="px-d-'+id+'" type="number" min="0" step="any" value="'+(e.d||'')+'" style="width:96px" oninput="pxLive(\''+id+'\')"> <span id="px-u1-'+id+'" style="font-size:11px;color:var(--mu)">'+(ft>0?'/ft/day':'/pc/day')+'</span></td>'+
       '<td><input id="px-m-'+id+'" type="number" min="0" step="any" value="'+(e.m||'')+'" placeholder="auto ×30" style="width:96px" oninput="pxLive(\''+id+'\')"> <span id="px-u2-'+id+'" style="font-size:11px;color:var(--mu)">'+(ft>0?'/ft/mo':'/pc/mo')+'</span></td>'+
       '<td><select id="px-t-'+id+'" style="width:auto"><option value="daily"'+(e.t!=='monthly'?' selected':'')+'>Daily</option><option value="monthly"'+(e.t==='monthly'?' selected':'')+'>1 Month + Extra Days</option></select></td>'+
@@ -9769,28 +9828,20 @@ function fmtFt(v){ return trimN(v); }
 window.vbBeamGroup=function(o){
   try{
     if(!o||!o.items||!o.items.length) return o;
-    var groups={}, out=[], any=false;
+    var out=[], fl=[], pos=-1, tq=0, tf=0, ta=0, amtAny=false;
     o.items.forEach(function(it){
-      var ft=beamFeet(it.name), price=nn(it.price), q=nn(it.qty);
-      if(!(ft>0)||!(price>0)||!(q>0)){ out.push(it); return; }
-      var per=String(it.detail||'').split(/\s*\u00B7\s*/).filter(function(x){ return x&&x.indexOf('₹')<0; }), rpf=r2(price/ft), base=beamBase(it.name);
-      var key=lc(base)+'|'+per.join('|')+'|'+(it.ct||'');
-      var g=groups[key];
-      if(!g){ g=groups[key]={base:base,per:per.join('  ·  '),ct:it.ct,qty:0,feet:0,amt:0,by:{},rates:{},row:{}}; g.row={qty:'',name:'',detail:'',amt:''}; out.push(g.row); }
-      var mpf=nn(it.mp)>0?r2(nn(it.mp)/ft):0, bk=ft+'@'+rpf+'@'+mpf;
-      g.qty+=q; g.feet+=ft*q; g.amt+=nn(it.amt); g.by[bk]=g.by[bk]||{ft:ft,rpf:rpf,mpf:mpf,q:0}; g.by[bk].q+=q; g.rates[(it.ct==='monthly')?mpf:rpf]=1; any=true;
+      var ft=it.sub?0:beamFeet(it.name), q=nn(it.qty);
+      if(!(ft>0)||!(q>0)){ out.push(it); return; }
+      if(pos<0) pos=out.length;
+      var feet=r2(ft*q), c=Object.assign({},it);
+      c.feet=feet; c.feetNote=fmtFt(ft)+' × '+q;
+      fl.push(c); tq+=q; tf+=feet; if(nn(it.amt)>0){ ta+=nn(it.amt); amtAny=true; }
     });
-    if(!any) return o;
-    Object.keys(groups).forEach(function(k){
-      var g=groups[k], r=g.row, many=Object.keys(g.rates).length>1, mon=(g.ct==='monthly');
-      var br=Object.keys(g.by).map(function(x){ return g.by[x]; }).sort(function(a,b){ return a.ft-b.ft||a.rpf-b.rpf; }).map(function(b){ return fmtFt(b.ft)+'அடி×'+b.q+(many?(' @₹'+trimN(mon?b.mpf:b.rpf)):''); }).join(' + ');
-      r.qty=g.qty; r.name=g.base+' — மொத்தம் '+fmtFt(g.feet)+' அடி';
-      var one=Object.keys(g.rates)[0], rate=many?'':(mon?(' · 1 Month ₹'+trimN(one)+'/அடி'):(' · ₹'+trimN(one)+'/அடி/நாள்'));
-      r.detail=br+(g.per?' · '+g.per.replace(/\s+·\s+/g,' · '):'')+rate;
-      r.amt=r2(g.amt);
-    });
-    var c=Object.assign({},o); c.items=out; return c;
-  }catch(e){ console.error('beam group failed',e); return o; }
+    if(!fl.length) return o;
+    fl.push({sub:true, qty:'', name:'மொத்தம் (Total Feet)', feet:r2(tf), amt:amtAny?r2(ta):''});
+    out.splice.apply(out,[pos,0].concat(fl));
+    var c2=Object.assign({},o); c2.items=out; return c2;
+  }catch(e){ console.error('feet group failed',e); return o; }
 };
 ['vbBillOpts','vbSiteOptsFull'].forEach(function(n){ var o=window[n]; if(typeof o!=='function'||o.__bm) return; var w=function(){ return vbBeamGroup(o.apply(this,arguments)); }; w.__bm=true; window[n]=w; });
 })();
@@ -10071,6 +10122,448 @@ window.renderDashboard=function(period){
 })();
 </script>
 
+<script type="text/vbcs-app">
+// ══════════════════════════════════════════════════════════════════════════
+// (1) BOX items  — a "day" for a box is OUT-day 10 AM → next day 4 PM (so 10 AM today → 4 PM tomorrow = 1 day)
+// (2) ADMIN LOCK — admin password locks / unlocks the Dashboard and Customers tabs. Billing and every other tab keep working.
+// ══════════════════════════════════════════════════════════════════════════
+(function(){
+if(window.__bxlkInit) return; window.__bxlkInit=true;
+var $=function(i){ return document.getElementById(i); };
+function lc(s){ return String(s==null?'':s).trim().toLowerCase(); }
+
+// ───────────── BOX ─────────────
+// A stock item is a Box when the Stock tab says so (📦 Box tick); if it was never set, a name with "box" / பாக்ஸ் / பெட்டி counts.
+window.isBoxItem=function(name){
+  var r=(typeof stockRowFor==='function')?stockRowFor(name):null;
+  if(r && typeof r.box==='boolean') return r.box;
+  return /box|பாக்ஸ்|பெட்டி/i.test(String(name||''));
+};
+// days = calendar days between OUT and return, +1 only when the box comes back after 4 PM; never less than 1.
+//   OUT 10 AM today -> back by 4 PM tomorrow = 1 day · back at 5 PM tomorrow = 2 days · back the same day = 1 day
+window.boxDaysFor=function(name,outD,backD,timeHM,normalDays,outHM){
+  if(!isBoxItem(name)) return normalDays;
+  var a=isoDayNum(outD), b=isoDayNum(backD); if(isNaN(a)||isNaN(b)||b<a) return normalDays;
+  function mins(t,def){ var m=/^(\d{1,2}):(\d{2})/.exec(String(t||'')); return m?(+m[1])*60+(+m[2]):def; }
+  var o=Math.max(600,mins(outHM,600)), r=mins(timeHM,960);      // OUT before 10 AM counts as 10 AM · no return time = 4 PM
+  var total=Math.round(b-a)*1440+(r-o);                          // minutes out
+  return Math.max(1,Math.ceil((total-360)/1440));                // first day = 30 h (10 AM -> next day 4 PM), then 24 h each
+};
+window.boxDetailText=function(b,it){
+  var d=Number(it.boxDays)||0, ct=ctOf(it), mp=mpOf(it), ex=extraDaysFor(d);
+  var how=ct==='monthly'?('1 Month \u20B9'+mp+(ex>0?' + '+ex+' days \u00D7 \u20B9'+it.price:'')):('\u20B9'+it.price+'/day \u00D7 '+d);
+  return sDate(b.outDate)+(b.outTime?' '+b.outTime:'')+' \u2192 '+sDate(b.returnDate)+(b.returnTime?' '+b.returnTime:'')+'  \u00B7  Box '+d+' day  \u00B7  '+how;
+};
+function nowHM(){ var n=new Date(); return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); }
+function setRT(){ var e=$('r-btime'); if(e && !e.value) e.value=nowHM(); var o=$('d-otime'); if(o && !o.value) o.value=nowHM(); }
+var _rr=window.resetRForm;
+if(typeof _rr==='function'){ window.resetRForm=function(){ var r=_rr.apply(this,arguments); var e=$('r-btime'); if(e) e.value=nowHM(); try{ calcR(); }catch(x){} return r; }; }
+var _rd=window.resetDForm;
+if(typeof _rd==='function'){ window.resetDForm=function(){ var r=_rd.apply(this,arguments); var e=$('d-otime'); if(e) e.value=nowHM(); return r; }; }
+setRT();
+
+// ───────────── ADMIN LOCK ─────────────
+var LOCK_TABS=['dashboard','clients'];            // Dashboard + 👥 Customers
+// small synchronous SHA-256 (works in every browser / the installed app)
+function sha256(ascii){
+  function rr(v,a){ return (v>>>a)|(v<<(32-a)); }
+  var maxWord=Math.pow(2,32), i, j, result='', words=[], bits=ascii.length*8;
+  var hash=sha256.h=sha256.h||[], k=sha256.k=sha256.k||[], pc=k.length, comp={};
+  for(var c=2;pc<64;c++){ if(!comp[c]){ for(i=0;i<313;i+=c) comp[i]=c; hash[pc]=(Math.pow(c,.5)*maxWord)|0; k[pc++]=(Math.pow(c,1/3)*maxWord)|0; } }
+  ascii+='\x80'; while(ascii.length%64-56) ascii+='\x00';
+  for(i=0;i<ascii.length;i++){ j=ascii.charCodeAt(i); if(j>>8) return ''; words[i>>2]|=j<<((3-i)%4)*8; }
+  words[words.length]=((bits/maxWord)|0); words[words.length]=bits;
+  for(j=0;j<words.length;){
+    var w=words.slice(j,j+=16), old=hash; hash=hash.slice(0,8);
+    for(i=0;i<64;i++){
+      var w15=w[i-15], w2=w[i-2], a=hash[0], e=hash[4];
+      var t1=hash[7]+(rr(e,6)^rr(e,11)^rr(e,25))+((e&hash[5])^((~e)&hash[6]))+k[i]+(w[i]=(i<16)?w[i]:(w[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+w[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0);
+      var t2=(rr(a,2)^rr(a,13)^rr(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+      hash=[(t1+t2)|0].concat(hash); hash[4]=(hash[4]+t1)|0;
+    }
+    for(i=0;i<8;i++) hash[i]=(hash[i]+old[i])|0;
+  }
+  for(i=0;i<8;i++) for(j=3;j+1;j--){ var b=(hash[i]>>(j*8))&255; result+=((b<16)?0:'')+b.toString(16); }
+  return result;
+}
+window.__lkSha256=sha256;
+function rnd(n,alpha){ var a=alpha||'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out='', buf=new Uint32Array(n), i; try{ crypto.getRandomValues(buf); }catch(e){ for(i=0;i<n;i++) buf[i]=Math.floor(Math.random()*4294967296); } for(i=0;i<n;i++) out+=a.charAt(buf[i]%a.length); return out; }
+function hashPw(pw,salt){ var h=salt+':'+unescape(encodeURIComponent(String(pw))); for(var i=0;i<1500;i++) h=sha256(h+salt); return h; }
+function normRec(s){ return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,''); }
+function L(){ var l=window.DB&&DB.adminLock; return (l&&l.hash)?l:null; }
+window.lkHasPassword=function(){ return !!L(); };
+window.lkLocked=function(){ var l=L(); return !!(l&&l.locked); };
+window.lkBlocked=function(t){ return lkLocked() && LOCK_TABS.indexOf(t)>=0; };
+
+var fails=0, blockUntil=0, pendingGo=null;
+function waitMsg(){ var s=Math.ceil((blockUntil-Date.now())/1000); return s>0?('Too many wrong tries — '+s+' sec wait pannunga'):''; }
+function failed(){ fails++; if(fails>=5){ fails=0; blockUntil=Date.now()+30000; } try{ auditLog('UNLOCK_FAILED','wrong admin password',''); }catch(e){} }
+
+function css(){
+  if($('lk-style')) return; var s=document.createElement('style'); s.id='lk-style';
+  s.textContent='.tab.lk-locked{opacity:.65}.tab.lk-locked::after{content:" \uD83D\uDD12"}'+
+    '.sidebar{padding-bottom:64px !important}#lk-box{position:fixed;left:10px;bottom:10px;z-index:120}.lk-btn{width:38px;height:38px;border-radius:50%;background:#1e293b;color:#fff;border:1px solid rgba(255,255,255,.35);font-size:17px;line-height:1;padding:0;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}'+
+    '.lk-btn:hover{background:#334155}.lk-btn.on{background:#b91c1c;border-color:#fecaca}'+
+    '#lk-modal input{width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:14px;margin-top:8px;background:#fff;color:#111}'+
+    '#lk-modal .lk-b{border:0;border-radius:8px;padding:9px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}'+
+    '#lk-modal .lk-p{background:#0f766e;color:#fff}#lk-modal .lk-r{background:#b91c1c;color:#fff}#lk-modal .lk-g{background:#e5e7eb;color:#111}';
+  document.head.appendChild(s);
+}
+function modal(html){
+  css(); var m=$('lk-modal');
+  if(!m){ m=document.createElement('div'); m.id='lk-modal'; m.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px'; document.body.appendChild(m);
+    m.addEventListener('keydown',function(e){ if(e.key==='Escape'){ lkClose(); } else if(e.key==='Enter'){ var b=m.querySelector('[data-enter]'); if(b){ e.preventDefault(); b.click(); } } }); }
+  m.innerHTML='<div style="background:#fff;border-radius:14px;max-width:410px;width:100%;padding:22px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35);color:#1f2937;font-family:inherit">'+html+'</div>';
+  m.style.display='flex'; var f=m.querySelector('input'); if(f) setTimeout(function(){ try{ f.focus(); }catch(e){} },30);
+  return m;
+}
+function msg(t,ok){ var e=$('lk-msg'); if(e){ e.style.color=ok?'#15803d':'#b91c1c'; e.textContent=t||''; } }
+function v(id){ var e=$(id); return e?e.value:''; }
+window.lkClose=function(){ var m=$('lk-modal'); if(m){ m.style.display='none'; m.innerHTML=''; } pendingGo=null; window.__lkGo=null; };
+var MSG='<div id="lk-msg" style="font-size:12.5px;min-height:18px;margin-top:8px;font-weight:600"></div>';
+function head(t,sub){ return '<div style="font-size:17px;font-weight:800">'+t+'</div>'+(sub?'<div style="font-size:12.5px;color:#64748b;margin-top:4px;line-height:1.45">'+sub+'</div>':''); }
+
+window.lkClick=function(){ if(!L()) lkOpen('set'); else if(lkLocked()) lkOpen('unlock'); else lkOpen('manage'); };
+window.lkOpen=function(mode,ctx){
+  if(ctx && ctx.go!==undefined) pendingGo=ctx.go||null; else if(mode!=='recover'&&mode!=='change'&&mode!=='remove') pendingGo=null;
+  window.__lkGo=pendingGo;
+  if(mode==='set'){
+    modal(head('🔐 Admin password set pannunga','Dashboard & Customers tab-ai lock panna admin password. Billing, Stock, Site Ledger ellam lock aagaadhu.')+
+      '<input id="lk-p1" type="password" placeholder="New password (min 4)" autocomplete="new-password"><input id="lk-p2" type="password" placeholder="Confirm password" autocomplete="new-password">'+MSG+
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="lk-b lk-g" onclick="lkClose()">Cancel</button><button class="lk-b lk-p" data-enter onclick="lkSetPw()">Set password</button></div>');
+  } else if(mode==='unlock'){
+    modal(head('🔒 Locked','Dashboard & Customers paarka admin password podunga.')+
+      '<input id="lk-p1" type="password" placeholder="Admin password" autocomplete="current-password">'+MSG+
+      '<div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:6px"><a href="#" onclick="lkOpen(\'recover\');return false" style="font-size:12px;color:#0f766e">Password marandhutten?</a><span style="display:flex;gap:8px"><button class="lk-b lk-g" onclick="lkClose()">Cancel</button><button class="lk-b lk-p" data-enter onclick="lkUnlock()">🔓 Unlock</button></span></div>');
+  } else if(mode==='manage'){
+    modal(head('🔓 Unlocked','Dashboard & Customers ippo open-ah irukku.')+MSG+
+      '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><button class="lk-b lk-r" data-enter onclick="lkLockNow()">🔒 Lock now (Dashboard + Customers)</button>'+
+      '<button class="lk-b lk-g" onclick="lkOpen(\'change\')">🔑 Change password</button>'+
+      '<button class="lk-b lk-g" onclick="lkOpen(\'remove\')">🗑 Remove lock</button>'+
+      '<button class="lk-b lk-g" onclick="lkClose()">Close</button></div>');
+  } else if(mode==='change'){
+    modal(head('🔑 Change password')+'<input id="lk-p0" type="password" placeholder="Current password" autocomplete="current-password"><input id="lk-p1" type="password" placeholder="New password (min 4)" autocomplete="new-password"><input id="lk-p2" type="password" placeholder="Confirm new password" autocomplete="new-password">'+MSG+
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="lk-b lk-g" onclick="lkOpen(\'manage\')">Back</button><button class="lk-b lk-p" data-enter onclick="lkChangePw()">Save</button></div>');
+  } else if(mode==='remove'){
+    modal(head('🗑 Remove lock','Password-um lock-um neekkapadum. Dashboard & Customers yellorukkum open aagum.')+'<input id="lk-p0" type="password" placeholder="Admin password" autocomplete="current-password">'+MSG+
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="lk-b lk-g" onclick="lkOpen(\'manage\')">Back</button><button class="lk-b lk-r" data-enter onclick="lkRemove()">Remove</button></div>');
+  } else if(mode==='recover'){
+    modal(head('🛟 Recovery code','Password set pannappo kaattina 12-letter recovery code-ai podunga, pudhu password set pannalaam.')+'<input id="lk-rc" placeholder="XXXX-XXXX-XXXX" autocomplete="off"><input id="lk-p1" type="password" placeholder="New password (min 4)" autocomplete="new-password"><input id="lk-p2" type="password" placeholder="Confirm new password" autocomplete="new-password">'+MSG+
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="lk-b lk-g" onclick="lkOpen(\'unlock\',{go:window.__lkGo||null})">Back</button><button class="lk-b lk-p" data-enter onclick="lkRecover()">Reset password</button></div>');
+  }
+};
+function newSecrets(pw){
+  var salt=rnd(16), rc=rnd(12), rs=rnd(16);
+  return {salt:salt, hash:hashPw(pw,salt), rsalt:rs, rhash:hashPw(rc,rs), code:rc.replace(/(.{4})(?=.)/g,'$1-')};
+}
+function showCode(code){
+  modal(head('✅ Password set ஆச்சு','Indha <b>Recovery code</b>-ai ezhudhi vechukkunga — password marandha ithu thaan vazhi. Idhu inime kaattapadaadhu.')+
+    '<div style="margin:12px 0 4px;padding:12px;border:2px dashed #0f766e;border-radius:10px;font:800 22px/1.2 monospace;letter-spacing:2px;text-align:center;background:#f0fdfa;user-select:all">'+code+'</div>'+
+    '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="lk-b lk-g" onclick="lkClose()">Close (unlocked)</button><button class="lk-b lk-r" data-enter onclick="lkLockNow()">🔒 Lock now</button></div>');
+}
+window.lkSetPw=function(){
+  var p1=v('lk-p1'), p2=v('lk-p2');
+  if(p1.length<4) return msg('Password kuraindhadhu 4 characters');
+  if(p1!==p2) return msg('Rendu password-um same illai');
+  var s=newSecrets(p1);
+  DB.adminLock={salt:s.salt,hash:s.hash,rsalt:s.rsalt,rhash:s.rhash,locked:false};
+  try{ auditLog('LOCK_PASSWORD_SET','admin password created',''); }catch(e){}
+  saveDB(); lkApply(); showCode(s.code);
+};
+window.lkLockNow=function(){
+  var l=L(); if(!l) return;
+  l.locked=true; try{ auditLog('LOCK','Dashboard + Customers locked',''); }catch(e){}
+  saveDB(); lkClose(); lkApply(); try{ toast('🔒 Dashboard & Customers locked'); }catch(e){}
+};
+window.lkUnlock=function(){
+  var l=L(); if(!l) return lkClose(); var w=waitMsg(); if(w) return msg(w);
+  if(hashPw(v('lk-p1'),l.salt)!==l.hash){ failed(); return msg(waitMsg()||'Password thappu'); }
+  fails=0; l.locked=false; try{ auditLog('UNLOCK','Dashboard + Customers unlocked',''); }catch(e){}
+  var go=pendingGo; saveDB(); lkClose(); lkApply(); try{ toast('🔓 Unlocked'); }catch(e){}
+  if(go) window.swMain(go);
+};
+window.lkChangePw=function(){
+  var l=L(); if(!l) return lkClose(); var w=waitMsg(); if(w) return msg(w);
+  if(hashPw(v('lk-p0'),l.salt)!==l.hash){ failed(); return msg(waitMsg()||'Current password thappu'); }
+  var p1=v('lk-p1'), p2=v('lk-p2'); if(p1.length<4) return msg('Password kuraindhadhu 4 characters'); if(p1!==p2) return msg('Rendu password-um same illai');
+  var s=newSecrets(p1); var lk=l.locked;
+  DB.adminLock={salt:s.salt,hash:s.hash,rsalt:s.rsalt,rhash:s.rhash,locked:lk};
+  try{ auditLog('LOCK_PASSWORD_CHANGED','admin password changed',''); }catch(e){}
+  saveDB(); lkApply(); showCode(s.code);
+};
+window.lkRemove=function(){
+  var l=L(); if(!l) return lkClose(); var w=waitMsg(); if(w) return msg(w);
+  if(hashPw(v('lk-p0'),l.salt)!==l.hash){ failed(); return msg(waitMsg()||'Password thappu'); }
+  delete DB.adminLock; try{ auditLog('LOCK_REMOVED','admin lock removed',''); }catch(e){}
+  saveDB(); lkClose(); lkApply(); try{ toast('Lock removed'); }catch(e){}
+};
+window.lkRecover=function(){
+  var l=L(); if(!l) return lkClose(); var w=waitMsg(); if(w) return msg(w);
+  if(hashPw(normRec(v('lk-rc')),l.rsalt)!==l.rhash){ failed(); return msg(waitMsg()||'Recovery code thappu'); }
+  var p1=v('lk-p1'), p2=v('lk-p2'); if(p1.length<4) return msg('Password kuraindhadhu 4 characters'); if(p1!==p2) return msg('Rendu password-um same illai');
+  fails=0; var s=newSecrets(p1);
+  DB.adminLock={salt:s.salt,hash:s.hash,rsalt:s.rsalt,rhash:s.rhash,locked:false};
+  try{ auditLog('LOCK_PASSWORD_RESET','password reset with recovery code',''); }catch(e){}
+  var go=pendingGo; saveDB(); lkApply(); showCode(s.code); pendingGo=go;
+};
+
+// tabs / sidebar
+var _sw=window.swMain;
+window.swMain=function(t){
+  if(lkBlocked(t)){
+    var act=document.querySelector('.tabs .tab.on'), idx=[].indexOf.call(document.querySelectorAll('.tabs .tab'),act);
+    if(act && TAB_ORDER[idx]===t){ _sw('smallc'); return; }      // refresh of a tab that just got locked (e.g. after a sync)
+    lkOpen('unlock',{go:t}); return;
+  }
+  return _sw.apply(this,arguments);
+};
+window.lkApply=function(){
+  try{
+    css(); var tabs=document.querySelectorAll('.tabs .tab'), on=lkLocked(), l=L();
+    LOCK_TABS.forEach(function(t){ var e=tabs[TAB_ORDER.indexOf(t)]; if(e) e.classList.toggle('lk-locked',on); });
+    var b=$('lk-btn'), n=$('lk-note');
+    if(b){ b.textContent=on?'🔒':'🔓'; b.title=!l?'Admin Lock — set password':(on?'Locked — tap to unlock':'Unlocked — tap to manage'); b.className='lk-btn'+(on?' on':''); }
+    if(n) n.textContent=on?'Dashboard & Customers hidden · billing works':(l?'Dashboard & Customers open':'Dashboard & Customers not protected');
+    if(on){ var act=document.querySelector('.tabs .tab.on'), idx=[].indexOf.call(tabs,act); if(idx>=0 && LOCK_TABS.indexOf(TAB_ORDER[idx])>=0) _sw('smallc'); }
+  }catch(e){}
+};
+var _as=window.__afterSync;
+window.__afterSync=function(){ try{ lkApply(); }catch(e){} if(typeof _as==='function') return _as.apply(this,arguments); };
+lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
+})();
+</script>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════
+// SYNC MERGE ENGINE — joins the work of a PC that was offline (or saved at the same moment as another PC)
+// with the host copy, instead of making one of them win.  Pure function: window.__mergeDB(base, mine, theirs)
+//   base   = the data as it was at the last successful sync   mine = this PC now   theirs = host now
+// • Everything made on either side is kept.  Host numbers never change; only bills / receipts / sites made on THIS PC
+//   whose number is already used on the host get the next free numbers (in the order they were made).
+// • Stock is not merged by numbers: after the merge the app recalculates it from the bills (TOTAL − OUT + IN).
+// ══════════════════════════════════════════════════════════════════════════
+(function(){
+  function J(x){ return JSON.stringify(x); }
+  function clone(x){ return x===undefined?undefined:JSON.parse(JSON.stringify(x)); }
+  function lc(s){ return String(s==null?'':s).trim().toLowerCase(); }
+  var ID_ARRAYS=['employees','sales','returns','customers','attendance','salaries','expenses','incomes','maintenance','clients','empAdvances','paymentLog','oldDues'];
+  var COUNTERS={_sid:'sales',_rid:'returns',_cid:'customers',_eid:'employees',_aid:'attendance',_slid:'salaries',_exid:'expenses',_inid:'incomes',_mid:'maintenance',_clid:'clients'};
+  var HANDLED={invMain:1,invSub:1,sites:1,audit:1,missUndo:1,_meta:1};
+  ID_ARRAYS.forEach(function(k){ HANDLED[k]=1; });
+  Object.keys(COUNTERS).forEach(function(k){ HANDLED[k]=1; });
+  HANDLED._bnid=1; HANDLED._rcid=1; HANDLED._stid=1; HANDLED._odid=1;
+
+  function newUid(){ return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8); }
+  function maxNumId(arr){ var m=0; (arr||[]).forEach(function(r){ var n=Number(r&&r.id); if(isFinite(n)&&n>m) m=n; }); return m; }
+  function renumber(list,hostNums,parse,fmt){
+    // list: [{no:'GCS-000002', set:fn}]  -> renumbers from the first number the host already uses; returns {old:new}
+    var items=list.map(function(x){ return {x:x,n:parse(x.no)}; }).filter(function(o){ return o.n>0; }).sort(function(a,b){ return a.n-b.n; });
+    var fc=-1; for(var i=0;i<items.length;i++){ if(hostNums[items[i].n]){ fc=i; break; } }
+    if(fc<0) return {};
+    var mx=0; Object.keys(hostNums).forEach(function(n){ if(+n>mx) mx=+n; });
+    items.slice(0,fc).forEach(function(o){ if(o.n>mx) mx=o.n; });
+    var map={}; items.slice(fc).forEach(function(o){ mx++; var old=o.x.no, nw=fmt(mx); o.x.set(nw); map[old]=nw; });
+    return map;
+  }
+  var pBill=function(s){ var m=/^(?:VBCS|GCS)-(\d+)$/.exec(String(s||'')); return m?+m[1]:0; };
+  var fBill=function(n){ return 'GCS-'+String(n).padStart(6,'0'); };
+  var pRc=function(s){ var m=/^RCPT-(\d+)$/.exec(String(s||'')); return m?+m[1]:0; };
+  var fRc=function(n){ return 'RCPT-'+String(n).padStart(6,'0'); };
+  var pSite=function(s){ var m=/^SITE-(\d+)$/.exec(String(s||'')); return m?+m[1]:0; };
+  var fSite=function(n){ return 'SITE-'+String(n).padStart(4,'0'); };
+  var pPend=function(s){ var m=/^PEND-(\d+)$/.exec(String(s||'')); return m?+m[1]:0; };
+  var fPend=function(n){ return 'PEND-'+String(n).padStart(4,'0'); };
+
+  // multiset merge of an array of plain records (site batches / payments ...)
+  function sig(x){ if(x&&typeof x==='object'&&!Array.isArray(x)){ var c=Object.assign({},x); delete c.id; return J(c); } return J(x); }
+  function multiMerge(B,M,H,addedOut){
+    var cnt={}; (B||[]).forEach(function(x){ var k=sig(x); cnt[k]=(cnt[k]||0)+1; });
+    var added=[]; M.forEach(function(x){ var k=sig(x); if(cnt[k]>0) cnt[k]--; else added.push(x); });
+    var res=H.slice();
+    Object.keys(cnt).forEach(function(k){ var n=cnt[k]; for(var i=res.length-1;i>=0&&n>0;i--){ if(sig(res[i])===k){ res.splice(i,1); n--; } } });
+    added.forEach(function(x){ var c=clone(x); res.push(c); if(addedOut) addedOut.push(c); });
+    return res;
+  }
+  // 3-way merge of plain objects (settings, prices ...): my change wins unless the host changed the same key too
+  function mergeObj(b,m,h,path,ctx){
+    b=b||{}; h=h||{}; var r=clone(h);
+    Object.keys(m).forEach(function(k){
+      if(J(m[k])===J(b[k])) return;
+      var bo=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k]), mo=m[k]&&typeof m[k]==='object'&&!Array.isArray(m[k]), ho=h[k]&&typeof h[k]==='object'&&!Array.isArray(h[k]);
+      if(mo&&ho){ r[k]=mergeObj(bo?b[k]:{},m[k],h[k],path+'.'+k,ctx); return; }
+      if(J(h[k])===J(b[k])||h[k]===undefined&&b[k]===undefined) r[k]=clone(m[k]);
+      else if(J(h[k])!==J(m[k])) ctx.conflicts.push(path+'.'+k+' changed on both PCs — host value kept');
+    });
+    Object.keys(b).forEach(function(k){ if(m[k]===undefined&&h[k]!==undefined&&J(h[k])===J(b[k])) delete r[k]; });
+    return r;
+  }
+
+  function mergeById(name,Bq,Mq,Hq,res,ctx){
+    var bmap={}, hmap={}, mids={}, out=res[name], news=[];
+    (Bq||[]).forEach(function(r){ bmap[r.id]=J(r); });
+    (Hq||[]).forEach(function(r){ hmap[r.id]=J(r); });
+    var pos={}; out.forEach(function(r,i){ pos[r.id]=i; });
+    Mq.forEach(function(m){
+      mids[m.id]=1; var mj=J(m), bj=bmap[m.id], hj=hmap[m.id];
+      if(bj!==undefined){
+        if(mj===bj) return;
+        if(hj===undefined){ ctx.conflicts.push(name+' #'+m.id+' was changed here but deleted on the host — host version kept'); return; }
+        if(hj===bj){ out[pos[m.id]]=clone(m); return; }
+        if(hj!==mj) ctx.conflicts.push(name+' #'+m.id+' was changed on both PCs — host version kept, please check it');
+        return;
+      }
+      if(hj!==undefined&&hj===mj&&(m.created_at||m.ts||m.uid)) return;   // already on the host (identical, and it carries its own timestamp)
+      news.push({rec:clone(m),collide:hj!==undefined});
+    });
+    (Bq||[]).forEach(function(b){
+      if(mids[b.id]) return; var hj=hmap[b.id]; if(hj===undefined) return;
+      if(hj===J(b)){ out[pos[b.id]]=null; } else ctx.conflicts.push(name+' #'+b.id+' was deleted here but changed on the host — kept');
+    });
+    res[name]=out.filter(function(x){ return x!==null; });
+    var taken={}, mx=maxNumId(res[name].concat(Mq));
+    res[name].forEach(function(r){ taken[r.id]=1; });
+    news.forEach(function(n){
+      var r=n.rec;
+      if(n.collide||taken[r.id]){
+        var old=r.id; r.id=(typeof old==='string')?newUid():++mx;
+        (ctx.idMap[name]=ctx.idMap[name]||{})[old]=r.id;
+      }
+      taken[r.id]=1; res[name].push(r);
+    });
+    ctx.mineNew[name]=news.map(function(n){ return n.rec; });
+  }
+
+  function mergeInv(name,B,M,H,res,ctx){
+    var out=res[name], bmap={}, hmap={}, mids={};
+    B.forEach(function(r){ bmap[r.id]=r; }); H.forEach(function(r){ hmap[r.id]=r; });
+    function strip(r){ var c=Object.assign({},r); delete c.in_qty; delete c.out_qty; return J(c); }
+    M.forEach(function(m){
+      mids[m.id]=1; var b=bmap[m.id];
+      if(b){
+        var h=hmap[m.id]; if(!h){ if(strip(m)!==strip(b)) ctx.conflicts.push('stock item "'+m.product+'" was changed here but removed on the host'); return; }
+        var o=null; out.forEach(function(r){ if(r.id===m.id) o=r; }); if(!o) return;
+        Object.keys(m).forEach(function(f){
+          if(f==='in_qty'||f==='out_qty'||f==='id') return;
+          if(J(m[f])===J(b[f])) return;
+          if(f==='total_stock'){ o.total_stock=Math.max(0,(Number(h.total_stock)||0)+(Number(m.total_stock)||0)-(Number(b.total_stock)||0)); return; }
+          if(J(h[f])===J(b[f])) o[f]=clone(m[f]); else if(J(h[f])!==J(m[f])) ctx.conflicts.push('stock item "'+m.product+'" '+f+' changed on both PCs — host value kept');
+        });
+      } else {
+        var same=false; (res.invMain||[]).concat(res.invSub||[]).forEach(function(r){ if(lc(r.product)===lc(m.product)) same=true; });
+        if(same) return;
+        var nr=clone(m), all=(res.invMain||[]).concat(res.invSub||[]), taken=false, mx=0;
+        all.forEach(function(r){ if(r.id===nr.id) taken=true; if(r.id>mx) mx=r.id; });
+        if(taken) nr.id=mx+1; out.push(nr); ctx.notes.push('New stock item "'+nr.product+'" added from this PC');
+      }
+    });
+    B.forEach(function(b){ if(mids[b.id]) return; var h=hmap[b.id]; if(h&&strip(h)===strip(b)){ for(var i=0;i<out.length;i++){ if(out[i].id===b.id){ out.splice(i,1); break; } } } });
+  }
+
+  function mergeSites(Bs,Ms,Hs,res,ctx){
+    var bmap={}, hmap={}, mids={}, out=res.sites, news=[];
+    (Bs||[]).forEach(function(s){ bmap[s.id]=s; }); (Hs||[]).forEach(function(s){ hmap[s.id]=s; });
+    function idx(id){ for(var i=0;i<out.length;i++){ if(out[i].id===id) return i; } return -1; }
+    Ms.forEach(function(m){
+      mids[m.id]=1; var b=bmap[m.id], h=hmap[m.id], mj=J(m);
+      if(b){
+        var bj=J(b); if(mj===bj) return;
+        if(!h){ ctx.conflicts.push('site '+m.site_no+' was changed here but removed on the host'); return; }
+        var hj=J(h); if(hj===mj) return;
+        var i=idx(m.id); if(i<0) return;
+        var added=[];
+        if(hj===bj){ var cm=clone(m); (cm.payments||[]).forEach(function(p){ var had=false; (b.payments||[]).forEach(function(q){ if(sig(q)===sig(p)) had=true; }); if(!had) added.push(p); }); out[i]=cm; }
+        else {
+          var r=clone(h);
+          Object.keys(m).forEach(function(k){
+            if(J(m[k])===J(b[k])) return;
+            if(Array.isArray(m[k])&&Array.isArray(h[k])){ r[k]=multiMerge(b[k]||[],m[k],h[k],k==='payments'?added:null); }
+            else if(J(h[k])===J(b[k])) r[k]=clone(m[k]);
+            else if(J(h[k])!==J(m[k])) ctx.conflicts.push('site '+m.site_no+' '+k+' changed on both PCs — host value kept');
+          });
+          ['outBatches','inBatches','payments'].forEach(function(k){ (r[k]||[]).forEach(function(x,n){ if(x&&typeof x.id==='number') x.id=n+1; }); });
+          if((r.outBatches||[]).length>(h.outBatches||[]).length||(r.inBatches||[]).length>(h.inBatches||[]).length) ctx.notes.push('Site '+m.site_no+': batches from this PC were added after the host\'s');
+          out[i]=r;
+        }
+        added.forEach(function(p){ ctx.minePays.push(p); });
+        return;
+      }
+      if(h&&J(h)===mj) return;
+      news.push({rec:clone(m),collide:!!h});
+    });
+    (Bs||[]).forEach(function(b){ if(mids[b.id]) return; var h=hmap[b.id]; if(h&&J(h)===J(b)){ var i=idx(b.id); if(i>=0) out.splice(i,1); } });
+    var mx=maxNumId(out.concat(Ms)), taken={}; out.forEach(function(s){ taken[s.id]=1; });
+    news.forEach(function(n){ var s=n.rec; if(n.collide||taken[s.id]){ var old=s.id; s.id=++mx; (ctx.idMap.sites=ctx.idMap.sites||{})[old]=s.id; } taken[s.id]=1; out.push(s); (s.payments||[]).forEach(function(p){ ctx.minePays.push(p); }); });
+    ctx.mineNewSites=news.map(function(n){ return n.rec; });
+  }
+
+  window.__mergeDB=function(base,mine,theirs){
+    var ctx={conflicts:[],notes:[],idMap:{},mineNew:{},minePays:[],mineNewSites:[]};
+    base=base||{}; mine=mine||{}; theirs=theirs||{};
+    var res=clone(theirs);
+    ID_ARRAYS.concat(['invMain','invSub','sites','audit']).forEach(function(k){ if(!Array.isArray(res[k])) res[k]=[]; });
+    // 1. record lists
+    ID_ARRAYS.forEach(function(k){ mergeById(k,base[k]||[],mine[k]||[],theirs[k]||[],res,ctx); });
+    // employee ids that had to change -> fix the records that point to them
+    var em=ctx.idMap.employees;
+    if(em){ ['attendance','salaries','empAdvances'].forEach(function(k){ (ctx.mineNew[k]||[]).forEach(function(r){ if(r&&em[r.emp_id]!==undefined) r.emp_id=em[r.emp_id]; }); }); }
+    // 2. stock items, sites
+    mergeInv('invMain',base.invMain||[],mine.invMain||[],theirs.invMain||[],res,ctx);
+    mergeInv('invSub',base.invSub||[],mine.invSub||[],theirs.invSub||[],res,ctx);
+    mergeSites(base.sites||[],mine.sites||[],theirs.sites||[],res,ctx);
+    // 3. numbers: bills (sales + returns share one series)
+    var hostBills={}; (theirs.sales||[]).forEach(function(s){ var n=pBill(s.bill_no); if(n) hostBills[n]=1; }); (theirs.returns||[]).forEach(function(r){ var n=pBill(r.return_bill_no); if(n) hostBills[n]=1; });
+    var bl=[]; (ctx.mineNew.sales||[]).forEach(function(s){ bl.push({no:s.bill_no,set:function(v){ s.bill_no=v; }}); }); (ctx.mineNew.returns||[]).forEach(function(r){ bl.push({no:r.return_bill_no,set:function(v){ r.return_bill_no=v; }}); });
+    var bmap=renumber(bl,hostBills,pBill,fBill);
+    if(Object.keys(bmap).length){
+      (ctx.mineNew.returns||[]).forEach(function(r){ if(bmap[r.original_bill_no]) r.original_bill_no=bmap[r.original_bill_no]; });
+      (ctx.mineNew.paymentLog||[]).forEach(function(p){ if(bmap[p.ref]) p.ref=bmap[p.ref]; });
+      Object.keys(bmap).forEach(function(o){ ctx.notes.push('Bill '+o+' → '+bmap[o]+' (that number was already used on the host)'); });
+    }
+    // sites
+    var hostSites={}; (theirs.sites||[]).forEach(function(s){ var n=pSite(s.site_no); if(n) hostSites[n]=1; });
+    var sl=(ctx.mineNewSites||[]).map(function(s){ return {no:s.site_no,set:function(v){ s.site_no=v; }}; });
+    var smap=renumber(sl,hostSites,pSite,fSite);
+    if(Object.keys(smap).length){ (ctx.mineNew.paymentLog||[]).forEach(function(p){ if(smap[p.ref]) p.ref=smap[p.ref]; }); Object.keys(smap).forEach(function(o){ ctx.notes.push('Site '+o+' → '+smap[o]); }); }
+    // receipts (payment log + site payments)
+    var hostRc={}; (theirs.paymentLog||[]).forEach(function(p){ var n=pRc(p.receipt_no); if(n) hostRc[n]=1; }); (theirs.sites||[]).forEach(function(s){ (s.payments||[]).forEach(function(p){ var n=pRc(p.receipt_no); if(n) hostRc[n]=1; }); });
+    var rl=[]; (ctx.mineNew.paymentLog||[]).forEach(function(p){ rl.push({no:p.receipt_no,set:function(v){ p.receipt_no=v; }}); }); ctx.minePays.forEach(function(p){ rl.push({no:p.receipt_no,set:function(v){ p.receipt_no=v; }}); });
+    var rmap=renumber(rl,hostRc,pRc,fRc);
+    if(Object.keys(rmap).length){
+      res.sites.forEach(function(s){ (s.outBatches||[]).concat(s.inBatches||[]).forEach(function(b){ if(b&&rmap[b.advanceReceipt]) b.advanceReceipt=rmap[b.advanceReceipt]; }); });
+      Object.keys(rmap).forEach(function(o){ ctx.notes.push('Receipt '+o+' → '+rmap[o]); });
+    }
+    // pending-dues numbers
+    var hostPend={}; (theirs.oldDues||[]).forEach(function(d){ var n=pPend(d.no); if(n) hostPend[n]=1; });
+    var pl=(ctx.mineNew.oldDues||[]).map(function(d){ return {no:d.no,set:function(v){ d.no=v; }}; });
+    renumber(pl,hostPend,pPend,fPend);
+    // 4. audit log: union, newest last
+    var seen={}; res.audit.forEach(function(a){ seen[J(a)]=1; });
+    var bA={}; (base.audit||[]).forEach(function(a){ bA[J(a)]=1; });
+    (mine.audit||[]).forEach(function(a){ var k=J(a); if(!bA[k]&&!seen[k]){ var c=clone(a); [bmap,rmap,smap].forEach(function(mp){ if(mp&&mp[c.ref]) c.ref=mp[c.ref]; }); res.audit.push(c); seen[k]=1; } });
+    res.audit.sort(function(a,b){ return String(a.ts||'')<String(b.ts||'')?-1:String(a.ts||'')>String(b.ts||'')?1:0; });
+    if(res.audit.length>20000) res.audit.splice(0,res.audit.length-20000);
+    // 5. everything else (settings, prices, preferences, lock ...)
+    var keys={}; [base,mine,theirs].forEach(function(o){ Object.keys(o).forEach(function(k){ keys[k]=1; }); });
+    var restM={}, restB={}, restH={};
+    Object.keys(keys).forEach(function(k){ if(HANDLED[k]) return; if(mine[k]!==undefined) restM[k]=mine[k]; if(base[k]!==undefined) restB[k]=base[k]; if(theirs[k]!==undefined) restH[k]=theirs[k]; });
+    var rest=mergeObj(restB,restM,restH,'data',ctx); Object.keys(rest).forEach(function(k){ res[k]=rest[k]; });
+    Object.keys(restH).forEach(function(k){ if(rest[k]===undefined) delete res[k]; });
+    // 6. counters can never be behind what is now used
+    Object.keys(COUNTERS).forEach(function(c){ res[c]=Math.max(Number(theirs[c])||0,Number(mine[c])||0,maxNumId(res[COUNTERS[c]])+1,1); });
+    var mb=0; res.sales.forEach(function(s){ mb=Math.max(mb,pBill(s.bill_no)); }); res.returns.forEach(function(r){ mb=Math.max(mb,pBill(r.return_bill_no)); });
+    res._bnid=Math.max(Number(theirs._bnid)||0,Number(mine._bnid)||0,mb);
+    var mr=0; (res.paymentLog||[]).forEach(function(p){ mr=Math.max(mr,pRc(p.receipt_no)); }); res.sites.forEach(function(s){ (s.payments||[]).forEach(function(p){ mr=Math.max(mr,pRc(p.receipt_no)); }); });
+    res._rcid=Math.max(Number(theirs._rcid)||1,Number(mine._rcid)||1,mr+1);
+    var ms=0; res.sites.forEach(function(s){ ms=Math.max(ms,pSite(s.site_no)); }); res._stid=Math.max(Number(theirs._stid)||1,Number(mine._stid)||1,ms+1);
+    var mp=0; (res.oldDues||[]).forEach(function(d){ mp=Math.max(mp,pPend(d.no)); }); res._odid=Math.max(Number(theirs._odid)||0,Number(mine._odid)||0,mp);
+    res._meta=Object.assign({},theirs._meta||{},{schema:2,savedAt:Date.now()});
+    if(theirs.missUndo!==undefined) res.missUndo=theirs.missUndo;
+    var added=0; Object.keys(ctx.mineNew).forEach(function(k){ added+=ctx.mineNew[k].length; });
+    return {db:res,notes:ctx.notes,conflicts:ctx.conflicts,added:added+ctx.mineNewSites.length+ctx.minePays.length,renumbered:{bills:bmap,receipts:rmap,sites:smap}};
+  };
+})();
+</script>
+
 <!-- ══════════ NETBIRD NETWORK SYNC LAYER (replaces Supabase cloud layer) ══════════ -->
 <div id="vbcs-boot" style="position:fixed;inset:0;z-index:99999;background:#0f172a;color:#e2e8f0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,'Segoe UI',sans-serif">
   <div style="font-size:30px;font-weight:800">Garuda Construction Service</div>
@@ -10090,6 +10583,10 @@ window.renderDashboard=function(period){
   var rev=0,myRev=0,dirty=false,conflict=false,busy=false,timer=null,remote=null,online=false,booted=false;
   var persistRemote=false,srv=null,hb=null,sse=new Set(),sseReq=null,sseT=null,nbBusy=false,lastTry=0,last='',msg='';
   var nbs={st:'unknown',ip:'',peers:0,list:[]};
+  var baseJson=null, baseT=null, mergeBusy=false, bootMerge=null;
+  function baseFile(){ try{ return dataFile().replace(/\.json$/,'.base.json'); }catch(x){ return null; } }
+  function readBase(){ try{ var f=baseFile(); return (N&&f&&N.fs.existsSync(f))?N.fs.readFileSync(f,'utf8'):null; }catch(e){ return null; } }
+  function saveBaseSoon(ms){ if(!N||!baseJson) return; clearTimeout(baseT); baseT=setTimeout(function(){ try{ var f=baseFile(); if(!f) return; var s=baseJson, tmp=f+'.tmp'; N.fs.writeFile(tmp,s,function(e){ if(e) return; try{ N.fs.renameSync(tmp,f); }catch(x){ try{ N.fs.copyFileSync(tmp,f); N.fs.unlinkSync(tmp); }catch(y){} } }); }catch(e){} },ms===undefined?8000:ms); }
   var $=function(i){return document.getElementById(i);};
   function mark(on){ try{ if(on) localStorage.setItem(PK,'1'); else localStorage.removeItem(PK); }catch(e){} }
   var ST={saved:['✅ Saved','#dcfce7','#166534'],live:['🟢 Live sync','#dcfce7','#166534'],saving:['⏳ Syncing…','#fef9c3','#854d0e'],pending:['✏️ Unsaved changes','#fef9c3','#854d0e'],offline:['⚠️ Offline — not synced','#fee2e2','#991b1b'],conflict:['🔴 Another device changed the data — click here','#fee2e2','#991b1b']};
@@ -10248,19 +10745,48 @@ window.renderDashboard=function(period){
     if(!body) return send(null);
     if(zl&&body.length>65536) zl.gzip(Buffer.from(body),function(err,gz){ if(err) send(Buffer.from(body),false); else send(gz,true); }); else send(Buffer.from(body),false); }
   function netMsg(s){ return s===403?'Access denied — wrong PIN, or this PC is not allowed by the host':s===426?'Version mismatch — install the same version of this app on every PC':''; }
-  function pull(force){ if(cfg.mode!=='client') return; if(busy){ pendingPull=true; return; } nreq('GET','/state',null,function(e,s,b){
+  function pull(force){ if(cfg.mode!=='client') return; if(busy||mergeBusy){ pendingPull=true; return; } nreq('GET','/state',null,function(e,s,b){
     if(e||s!==200){ online=false; var nm=netMsg(s); if(nm) msg=nm; setSync('offline'); return render(); }
     var j; try{ j=JSON.parse(b); }catch(x){ return; } online=true; msg='';
     if(!(j.data&&j.data._meta&&j.data._meta.schema>=2)){ msg='The host runs an older version of this app — update the host first'; online=false; setSync('offline'); return render(); }
     if(j.rev===myRev&&!force){ setSync(dirty?'pending':'live'); return render(); }
-    if((dirty||busy)&&!force){ conflict=true; setSync('conflict'); return render(); }
-    myRev=j.rev; apply(j.data); mark(false); setSync('live'); last=new Date().toLocaleTimeString(); render(); }); }
+    if(busy&&!force){ pendingPull=true; return; }
+    if(dirty&&!force){ return mergeFrom(j); }
+    myRev=j.rev; apply(j.data); mark(false); baseJson=JSON.stringify(window.DB); saveBaseSoon(); setSync('live'); last=new Date().toLocaleTimeString(); render(); }); }
   function flush(){ if(cfg.mode!=='client'||busy||!dirty||conflict) return Promise.resolve(true); busy=true; dirty=false; setSync('saving');
-    return new Promise(function(ok){ nreq('PUT','/state?base='+myRev,JSON.stringify(window.DB),function(e,s,b){ busy=false;
-      if(e||(s!==200&&s!==409)){ dirty=true; online=false; var nm=netMsg(s); if(nm) msg=nm; setSync('offline'); render(); if(!nm) setTimeout(flush,5000); return ok(false); }
-      if(s===409){ conflict=true; dirty=true; setSync('conflict'); render(); return ok(false); }
-      try{ myRev=JSON.parse(b).rev; }catch(x){} online=true; msg=''; last=new Date().toLocaleTimeString(); mark(dirty); setSync(dirty?'pending':'live'); render();
+    var sentJson=JSON.stringify(window.DB);
+    return new Promise(function(ok){ nreq('PUT','/state?base='+myRev,sentJson,function(e,s,b){ busy=false;
+      if(e||(s!==200&&s!==409)){ dirty=true; online=false; saveBaseSoon(0); var nm=netMsg(s); if(nm) msg=nm; setSync('offline'); render(); if(!nm) setTimeout(flush,5000); return ok(false); }
+      if(s===409){ dirty=true; setSync('saving'); render(); mergeNow(); return ok(false); }
+      try{ myRev=JSON.parse(b).rev; }catch(x){} baseJson=sentJson; saveBaseSoon(); online=true; msg=''; last=new Date().toLocaleTimeString(); mark(dirty); setSync(dirty?'pending':'live'); render();
       if(pendingPull){ pendingPull=false; pull(); } if(dirty) setTimeout(flush,100); ok(true); }); }); }
+  // ── join this PC's work with the host copy (offline bills, or two PCs saving at the same moment) ──
+  function mergeNow(){
+    if(mergeBusy) return; mergeBusy=true;
+    nreq('GET','/state',null,function(e,s,b){ mergeBusy=false;
+      if(e||s!==200){ online=false; setSync('offline'); render(); return setTimeout(flush,5000); }
+      var j; try{ j=JSON.parse(b); }catch(x){ return setTimeout(flush,2000); }
+      if(j.rev===myRev) return setTimeout(flush,300);
+      mergeFrom(j); });
+  }
+  function announceMerge(r){
+    try{ window.__lastMerge=r; var hard=Object.keys(r.renumbered.bills).length+Object.keys(r.renumbered.receipts).length+Object.keys(r.renumbered.sites).length+r.conflicts.length;
+      if(typeof toast==='function') toast('🔀 Synced with the host — '+r.added+' record(s) from this PC kept'+(hard?' · numbers changed, see message':''));
+      if(hard) setTimeout(function(){ try{ alert('🔀 Data from this PC was joined with the host data.\n\n'+r.notes.concat(r.conflicts.map(function(c){ return '⚠ '+c; })).slice(0,14).join('\n')+'\n\nIf any of these bills were already printed or sent, tell the customer the new number. Stock was recalculated from the bills.'); }catch(e){} },300); }catch(e){} }
+  function mergeFrom(j){
+    if(!baseJson){ conflict=true; setSync('conflict'); render(); return; }
+    try{
+      var mineStr=JSON.stringify(window.DB), r=window.__mergeDB(JSON.parse(baseJson),window.DB,j.data), db=r.db;
+      try{ if(typeof ensureDBShape==='function') ensureDBShape(db); }catch(e){}
+      window.DB=db; try{ if(typeof reconcileStock==='function') reconcileStock(); }catch(e){}
+      try{ if(r.notes.length||r.conflicts.length) db.audit.push({ts:new Date().toISOString(),action:'SYNC_MERGE',detail:r.notes.concat(r.conflicts.map(function(c){ return '⚠ '+c; })).join(' | ').slice(0,1500),ref:''}); }catch(e){}
+      saveConflictCopy('before_merge_mine',mineStr);
+      myRev=j.rev; baseJson=JSON.stringify(j.data); saveBaseSoon();
+      persist(); dirty=true; mark(true); conflict=false; online=true; setSync('saving');
+      softRefresh(); try{ if(typeof __afterSync==='function') __afterSync(); }catch(e){}
+      announceMerge(r); render(); flush();
+    }catch(e){ console.error('merge failed',e); conflict=true; setSync('conflict'); render(); }
+  }
   function flushNow(){ clearTimeout(timer); if(cfg.mode==='host'&&dirty) hostCommit(); return new Promise(function(res){ var t=0; (function a(){ if(!dirty&&!busy) return res(true); if(++t>150) return res(false); if(!busy) flush(); setTimeout(a,200); })(); }); }
   function stopSSE(){ clearTimeout(sseT); if(sseReq){ try{sseReq.destroy();}catch(e){} sseReq=null; } }
   function startSSE(){ stopSSE(); if(!N||cfg.mode!=='client'||!cfg.live||!cfg.host) return;
@@ -10283,6 +10809,7 @@ window.renderDashboard=function(period){
   document.addEventListener('click',function(e){ if(e.target===$('vbcs-sync')&&conflict) resolveConflict(); });
   window.addEventListener('pagehide',persistNow); window.addEventListener('beforeunload',function(e){ persistNow(); if(dirty||busy){ e.preventDefault(); e.returnValue=''; return ''; } });
   window.__VBCS={cfg:cfg,resolveConflict:resolveConflict,hasConflict:function(){return conflict;},get remote(){return remote;},get online(){return online;},queueSave:queueSave,flush:flush,flushNow:flushNow,setSync:setSync,isDirty:function(){return dirty||busy;},connect:connect,disconnect:disconnect,persistNow:persistNow,persist:persist,listBackups:listBackups,restoreBackup:restoreBackup,readFile:readFile,backupNow:function(){ backupMaybe(JSON.stringify(window.DB),true); },get recovered(){return recovered;},get blocked(){return blockWrite;}};
+  window.__VBCS.__t={setNreq:function(f){ nreq=f; },setCfg:function(o){ Object.assign(cfg,o); },setSync:function(o){ if(o.myRev!==undefined) myRev=o.myRev; if(o.base!==undefined) baseJson=o.base; if(o.dirty!==undefined) dirty=o.dirty; },state:function(){ return {myRev:myRev,dirty:dirty,busy:busy,conflict:conflict,base:baseJson}; }};
   // ── Network Sync tab (built at runtime: no other HTML edits needed) ──
   function addUI(){ var tabs=document.querySelector('.tabs'), bk=$('pane-backup'); if(!tabs||!bk||$('pane-netsync')) return;
     var t=document.createElement('div'); t.className='tab'; t.textContent='🌐 Network Sync'; t.onclick=function(){ swMain('netsync'); }; tabs.appendChild(t); TAB_ORDER.push('netsync');
@@ -10312,7 +10839,7 @@ window.renderDashboard=function(period){
         else if(s===200){ var j={}; try{ j=JSON.parse(b); }catch(x){} msg='✅ Connected to the host in '+(Date.now()-t0)+' ms · '+(j.devices||0)+' device(s) live · PIN OK · version OK'; } else msg='❌ Unexpected reply ('+s+')';
         render(); }); },
     get:function(){ try{ N.sh.openExternal(parseInt(process.getSystemVersion())<10?'https://github.com/netbirdio/netbird/releases/tag/v0.25.3':'https://netbird.io/download'); }catch(e){} },
-    syncNow:function(){ if(cfg.mode!=='client'){ return pull(); } dirty=true; flush().then(function(){ pull(true); }); },
+    syncNow:function(){ if(cfg.mode!=='client'){ return pull(); } dirty=true; flush().then(function(){ var n=0; (function w(){ if(mergeBusy||dirty||busy){ if(++n<100) return setTimeout(w,200); return; } pull(true); })(); }); },
     save:function(){ var m=cfg.mode; cfg.mode=$('nb-mode').value; cfg.host=$('nb-host').value.trim(); cfg.port=Number($('nb-port').value)||8787; cfg.pin=$('nb-pin').value; cfg.key=$('nb-key').value.trim(); cfg.autoConnect=$('nb-ac').checked; cfg.autoRun=$('nb-ar').checked; cfg.live=$('nb-live').checked; cfg.lan=$('nb-lan').checked;
       try{ localStorage.setItem(CK,JSON.stringify(cfg)); }catch(e){} setAutoRun(cfg.autoRun);
       if(m!==cfg.mode){ flushNow().then(function(){ location.reload(); }); return; }
@@ -10321,13 +10848,20 @@ window.renderDashboard=function(period){
   function boot(){ if(booted) return; booted=true; window.removeEventListener('load',boot);
     var m=$('vbcs-boot-msg'), keep=false, p=new Promise(function(done){
       if(!N){ return idbLoad(function(j){ try{ if(j){ var d=JSON.parse(j); var ls=Number(localStorage.getItem('vbcs_saved_at')||0), ds=(d&&d._meta&&d._meta.savedAt)||0; if(validDB(d)&&(ds>=ls||!localStorage.getItem(DBK))) remote=d; } }catch(e){} done(); }); }
-      remote=readFile(); if(cfg.mode==='off') return done();
+      remote=readFile(); baseJson=readBase(); if(cfg.mode==='off') return done();
       ensureNB(m,function(){ if(cfg.autoConnect){ if(m) m.textContent='Connecting to NetBird…'; connect(true); }
       var t=0, w=setInterval(function(){ poll(function(){ if(nbs.st==='up'||++t>12||cfg.mode==='host'&&t>3){ clearInterval(w); go(); } }); },1500); });
       function go(){ if(cfg.mode!=='client'||!cfg.host) return done(); if(m) m.textContent='Loading data from host '+cfg.host+'…'; var localCopy=remote;
         nreq('GET','/state',null,function(e,s,b){ var hostData=null;
           if(!e&&s===200){ try{ var j=JSON.parse(b); if(j.data&&j.data._meta&&j.data._meta.schema>=2){ hostData=j.data; remote=j.data; myRev=j.rev; online=true; persistRemote=true; } else msg='The host runs an older version of this app — update the host first'; }catch(x){} }
           else if(netMsg(s)){ msg=netMsg(s); if(m) m.textContent=msg; } else if(m) m.textContent='Host unreachable — opening offline copy…';
+          if(hostData&&localCopy&&localStorage.getItem(PK)==='1'&&baseJson){
+            try{ var mr=window.__mergeDB(JSON.parse(baseJson),localCopy,hostData); remote=mr.db; keep=true; bootMerge=mr;
+              try{ if(mr.notes.length||mr.conflicts.length) remote.audit.push({ts:new Date().toISOString(),action:'SYNC_MERGE',detail:mr.notes.concat(mr.conflicts.map(function(c){ return '⚠ '+c; })).join(' | ').slice(0,1500),ref:''}); }catch(x){}
+              baseJson=JSON.stringify(hostData); saveBaseSoon();
+              return saveConflictCopy('before_merge_mine',JSON.stringify(localCopy),function(){ done(); }); }catch(x){ console.error('boot merge failed',x); }
+          }
+          if(hostData) { baseJson=JSON.stringify(hostData); saveBaseSoon(); }
           if(hostData&&localCopy&&localStorage.getItem(PK)==='1'){
             if(confirm('This device has changes that were never synced.\n\nOK = Keep THIS device\'s changes (upload them)\nCancel = Discard them and load the host copy\n\n(The version that is replaced is saved in the Backups folder.)')){
               return saveConflictCopy('host_replaced',JSON.stringify(hostData),function(){ remote=localCopy; keep=true; done(); }); }
@@ -10338,7 +10872,7 @@ window.renderDashboard=function(period){
       var o=$('vbcs-boot'); if(o) o.parentNode.removeChild(o); addUI(); nextRev(); if(persistRemote) persist();
       if(cfg.mode==='client'&&myRev&&!keep) rev=myRev;
       startHost(); startSSE(); poll(); setInterval(poll,5000); render();
-      if(keep){ conflict=false; dirty=true; flush(); } else if(cfg.mode==='client') setSync(online?'live':'offline'); }); }
+      if(keep){ conflict=false; dirty=true; flush(); if(bootMerge) setTimeout(function(){ announceMerge(bootMerge); },1500); } else if(cfg.mode==='client'){ if(localStorage.getItem(PK)==='1'){ dirty=true; setSync('pending'); setTimeout(flush,2000); } else setSync(online?'live':'offline'); } }); }
   if(document.readyState==='complete') boot(); else window.addEventListener('load',boot);
 })();
 </script>

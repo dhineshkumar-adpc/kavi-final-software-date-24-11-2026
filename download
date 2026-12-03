@@ -1,1 +1,4 @@
-
+node_modules/
+dist/
+installer_out/
+build-res/netbird/*.exe
