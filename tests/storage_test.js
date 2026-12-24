@@ -1,5 +1,5 @@
 const fs=require('fs'),path=require('path'),os=require('os'),vm=require('vm'),zlib=require('zlib');
-const html=fs.readFileSync('/home/claude/proj/VB-civil-sollution-exe-main/index.html','utf8');
+const html=fs.readFileSync(require('./_html.js').file,'utf8');
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const loader=scripts.find(s=>s.includes('window.__VBCS='));
 let pass=0,fail=0; const ok=(c,m)=>{ c?pass++:fail++; console.log(c?'  ✓':'  ✗ FAIL:',m); };
@@ -7,7 +7,7 @@ function mkDB(n){ return {invMain:[{id:1,product:'A',total_stock:10,in_qty:0,out
 function boot(dir, preDB){
   const handlers={}; const ls={}; 
   const el=()=>({style:{},classList:{toggle(){},add(){},remove(){}},addEventListener(){},appendChild(){},insertBefore(){},setAttribute(){},parentNode:{removeChild(){},insertBefore(){}},textContent:'',innerHTML:''});
-  const win={addEventListener:(e,f)=>{(handlers[e]=handlers[e]||[]).push(f)},removeEventListener(){},dispatchEvent(){},DB:preDB};
+  const win={addEventListener:(e,f)=>{(handlers[e]=handlers[e]||[]).push(f)},removeEventListener(){},dispatchEvent(){},DB:preDB,__licenseGate:()=>Promise.resolve()};
   const doc={readyState:'loading',getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){},createElement:()=>el(),body:el()};
   const ctx={window:win,document:doc,localStorage:{getItem:k=>ls[k]??null,setItem:(k,v)=>{ls[k]=v},removeItem:k=>{delete ls[k]}},
     require:(m)=>m==='electron'?{shell:{openExternal(){}}}:require(m),process:{env:{VBCS_DATA_DIR:dir},execPath:'/x/y.exe',getSystemVersion:()=>'10.0.0',platform:'win32'},
@@ -27,7 +27,7 @@ function boot(dir, preDB){
   ok(JSON.parse(fs.readFileSync(main)).sales.length===500,'data content correct');
   await new Promise(r=>setTimeout(r,800));
   const bk=path.join(dir,'Backups'); const files=fs.existsSync(bk)?fs.readdirSync(bk):[];
-  ok(files.some(f=>/^GCS_Daily_/.test(f))&&files.some(f=>/^GCS_Monthly_/.test(f)),'daily + monthly backups created: '+files.join(','));
+  ok(files.some(f=>/^VBC_Daily_/.test(f))&&files.some(f=>/^VBC_Monthly_/.test(f)),'daily + monthly backups created: '+files.join(','));
   ok(zlib.gunzipSync(fs.readFileSync(path.join(bk,files[0]))).length>100,'backup is valid gzip');
   console.log('2. second save keeps previous copy');
   a.win.DB=mkDB(700); a.win.__VBCS.persist();

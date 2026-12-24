@@ -1,7 +1,7 @@
 // Bill show/hide switches + dashboard stock report.   Run: node tests/switch_report.js   (needs Playwright)
 const { chromium } = require('playwright');
 const path = require('path');
-const URL = 'file://' + path.resolve(__dirname, '../index.html');
+const URL = 'file://' + require('./_html.js').file;
 let fails = 0, passes = 0;
 function ok(c, m, x) { if (c) { passes++; console.log('  ✓', m); } else { fails++; console.log('  ✗ FAIL:', m, x === undefined ? '' : JSON.stringify(x)); } }
 (async () => {
@@ -35,7 +35,7 @@ function ok(c, m, x) { if (c) { passes++; console.log('  ✓', m); } else { fail
   let v = await screen(), f = await pdfRows();
   ok(has(v, 'Discount').length === 1 && has(v, 'கூடுதல்').length === 0 && v.amts.every(a => a !== ''), 'default view: discount shown, additional hidden, item amounts shown', v);
   ok(has(f, 'Discount').length === 1 && has(f, 'கூடுதல்').length === 0 && f.amts.every(a => a !== ''), 'default PDF matches view');
-  ok((await p.$$eval('#bill-content .vb-side input', x => x.length)) === 6, 'six switches beside the bill (discount, additional, detail, feet, vehicle rent, amount)');
+  ok((await p.$$eval('#bill-content .vb-side input', x => x.length)) === 7, 'seven switches beside the bill (payments, discount, additional, detail, feet, vehicle rent, amount)');
   await p.click('#vbsw-add'); await p.click('#vbsw-disc'); await p.click('#vbsw-amt');
   v = await screen(); f = await pdfRows();
   ok(has(v, 'Discount').length === 0 && has(v, 'கூடுதல்').length === 1 && v.amts.length === 2 && v.amts.every(a => a === ''), 'view follows switches', v);
@@ -104,12 +104,12 @@ function ok(c, m, x) { if (c) { passes++; console.log('  ✓', m); } else { fail
   const R = await ev(() => {
     DB = freshDB(); window.DB = DB; __IX = null; saveDB();
     const A = ALL_PRODUCTS[0].name, B = ALL_PRODUCTS[1].name, d = n => addDays(td(), n);
-    DB.sales.push({ id: 1, bill_no: 'GCS-000001', customer: 'X', phone: '1', out_date: d(-40), created_at: new Date().toISOString(), balance: 0, status: 'RETURNED', items: [{ product: A, qty: 10, price: 2, calc_type: 'daily' }, { product: B, qty: 4, price: 5, calc_type: 'daily' }] });
+    DB.sales.push({ id: 1, bill_no: 'VBC-000001', customer: 'X', phone: '1', out_date: d(-40), created_at: new Date().toISOString(), balance: 0, status: 'RETURNED', items: [{ product: A, qty: 10, price: 2, calc_type: 'daily' }, { product: B, qty: 4, price: 5, calc_type: 'daily' }] });
     // returned 6 A (billed 120) on day -10
-    DB.returns.push({ id: 1, return_bill_no: 'GCS-000002', original_bill_no: 'GCS-000001', customer: 'X', return_date: d(-10), actual_days: 31, total_rental: 120, final_balance: 0, items: [{ product: A, qty: 6, price: 2, amount: 120 }] });
+    DB.returns.push({ id: 1, return_bill_no: 'VBC-000002', original_bill_no: 'VBC-000001', customer: 'X', return_date: d(-10), actual_days: 31, total_rental: 120, final_balance: 0, items: [{ product: A, qty: 6, price: 2, amount: 120 }] });
     DB._sid = 2; DB._rid = 2; __dbVer++; saveDB();
-    const found = apiSettleMissingItems({ returnBillNo: 'GCS-000002', items: [{ name: A, qty: 1, group: 'MAIN' }], chargeType: 'rent', resolveDate: d(-5) });
-    const lost = apiSettleMissingItems({ returnBillNo: 'GCS-000002', items: [{ name: A, qty: 1, group: 'MAIN' }, { name: B, qty: 2, group: 'MAIN' }], chargeType: 'fixed', fixedAmount: 1000, resolveDate: d(-3) });
+    const found = apiSettleMissingItems({ returnBillNo: 'VBC-000002', items: [{ name: A, qty: 1, group: 'MAIN' }], chargeType: 'rent', resolveDate: d(-5) });
+    const lost = apiSettleMissingItems({ returnBillNo: 'VBC-000002', items: [{ name: A, qty: 1, group: 'MAIN' }, { name: B, qty: 2, group: 'MAIN' }], chargeType: 'fixed', fixedAmount: 1000, resolveDate: d(-3) });
     const run = (o) => { Object.assign(srF, { period: 'all', from: '', to: '', item: '', src: 'ALL', sort: 'stock', moved: false }, o); const x = srCompute(); const g = n => x.rows.find(r => r.name === n) || {}; return { a: g(A), b: g(B), tot: x.tot }; };
     return { found: found.status, lost: lost.status, charged: found.amountCharged, all: run({}), only10: run({ period: 'custom', from: d(-10), to: d(-10) }), before: run({ period: 'custom', from: d(-100), to: d(-41) }),
       day40: run({ period: 'custom', from: d(-40), to: d(-40) }), today: run({ period: 'today' }), site: run({ src: 'SITE' }), one: run({ item: srKey(B) }) };
@@ -133,11 +133,11 @@ function ok(c, m, x) { if (c) { passes++; console.log('  ✓', m); } else { fail
     const names = ALL_PRODUCTS.slice(0, 4).map(x => x.name);
     for (let i = 1; i <= 40; i++) {
       const out = addDays(td(), -60 + rnd(30)), items = names.slice(0, 1 + rnd(3)).map(n => ({ name: n, qty: 1 + rnd(5), price: 1 + rnd(9), group: 'MAIN', calcType: 'daily' }));
-      const no = 'GCS-' + String(i * 2).padStart(6, '0');
+      const no = 'VBC-' + String(i * 2).padStart(6, '0');
       if (apiAddOrder({ billNo: no, customer: 'C' + i, phone: '9', outDate: out, days: 5, total: 0, balance: 0, items }).status !== 'ok') continue;
       if (rnd(3)) { const back = addDays(out, rnd(20)), days = daysBetween(out, back), ri = items.map(t => ({ name: t.name, qty: rnd(t.qty + 1), price: t.price, group: 'MAIN' })).filter(t => t.qty);
         if (!ri.length) continue; ri.forEach(t => t.amount = t.qty * t.price * days);
-        apiAddReturn({ returnBillNo: 'GCS-' + String(i * 2 + 1).padStart(6, '0'), originalBillNo: no, customer: 'C' + i, phone: '9', returnDate: back, actualDays: days, totalRental: ri.reduce((a, t) => a + t.amount, 0), finalBalance: 0, items: ri }); }
+        apiAddReturn({ returnBillNo: 'VBC-' + String(i * 2 + 1).padStart(6, '0'), originalBillNo: no, customer: 'C' + i, phone: '9', returnDate: back, actualDays: days, totalRental: ri.reduce((a, t) => a + t.amount, 0), finalBalance: 0, items: ri }); }
     }
     for (let i = 0; i < 8; i++) { const id = apiCreateSite({ customer: 'S' + i, phone: '8' }).site.id, n = names[rnd(4)], d0 = addDays(td(), -30);
       apiAddSiteOut(id, d0, [{ name: n, qty: 10, price: 3, calcType: 'daily', group: 'MAIN' }], '', 0); apiAddSiteIn(id, addDays(d0, 1 + rnd(20)), [{ name: n, qty: 1 + rnd(9), group: 'MAIN' }], 0); }
@@ -156,7 +156,7 @@ function ok(c, m, x) { if (c) { passes++; console.log('  ✓', m); } else { fail
   ok(Math.abs(inv.month - inv.amt) < 0.01 && Math.abs(inv.day - inv.amt) < 0.01, 'day-wise and month-wise add up', inv);
 
   console.log('9. Dashboard screen');
-  await ev(() => { el('bill-modal').style.display = 'none'; swMain('dashboard'); });
+  await ev(() => { el('bill-modal').style.display = 'none'; nbOpen(); });
   await p.click('#sr-periods [data-p="all"]');
   ok((await p.$$eval('#sr-table tbody tr', x => x.length)) >= 4, 'table drawn');
   await p.locator('#sr-table tbody tr button').first().click();

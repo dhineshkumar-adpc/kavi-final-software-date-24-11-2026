@@ -2,7 +2,7 @@
 const path=require('path'); const { chromium } = require('playwright');
 let pass=0,fail=0; const ok=(n,c,d)=>{ c?pass++:fail++; console.log((c?'PASS ':'FAIL ')+n+(c?'':'  '+JSON.stringify(d).slice(0,900))); };
 (async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
-await p.goto('file://'+path.join(__dirname,'..','index.html'));await p.waitForTimeout(900);
+await p.goto('file://'+require('./_html.js').file);await p.waitForTimeout(900);
 await p.evaluate(()=>{
   window.cl=x=>JSON.parse(JSON.stringify(x));
   window.use=(db,fn)=>{ const o=window.DB; window.DB=db; try{ return fn(); } finally{ window.DB=o; } };
@@ -24,22 +24,22 @@ await p.evaluate(`window.good=${good.toString()}`);
 let d=await p.evaluate(()=>{ const base=mkBase(); sale(base,'Old',5); const host=cl(base), mine=cl(base); sale(host,'HOSTCUST',10); sale(mine,'MINECUST',7);
   const r=__mergeDB(base,mine,host); const c=check(r.db); const prod=r.db.invMain[0].product;
   return {c,nums:r.db.sales.map(s=>s.bill_no+':'+s.customer),notes:r.notes,out:outOf(r.db,prod)}; });
-ok('both PCs bill 2: both kept, host keeps 2, mine becomes 3, ids unique',JSON.stringify(d.nums)==='["GCS-000001:Old","GCS-000002:HOSTCUST","GCS-000003:MINECUST"]'&&good(d.c),d);
+ok('both PCs bill 2: both kept, host keeps 2, mine becomes 3, ids unique',JSON.stringify(d.nums)==='["VBC-000001:Old","VBC-000002:HOSTCUST","VBC-000003:MINECUST"]'&&good(d.c),d);
 ok('stock = total - all dispatched (5+10+7)',d.out===22,d.out);
 // 2. several offline bills
 d=await p.evaluate(()=>{ const base=mkBase(); const host=cl(base), mine=cl(base); sale(host,'H1',1); sale(mine,'M1',2); sale(mine,'M2',3); sale(mine,'M3',4);
   const r=__mergeDB(base,mine,host); return {c:check(r.db),nums:r.db.sales.map(s=>s.bill_no+':'+s.customer)}; });
-ok('3 offline bills after 1 host bill -> 2,3,4 in order',JSON.stringify(d.nums)==='["GCS-000001:H1","GCS-000002:M1","GCS-000003:M2","GCS-000004:M3"]'&&good(d.c),d);
+ok('3 offline bills after 1 host bill -> 2,3,4 in order',JSON.stringify(d.nums)==='["VBC-000001:H1","VBC-000002:M1","VBC-000003:M2","VBC-000004:M3"]'&&good(d.c),d);
 d=await p.evaluate(()=>{ const base=mkBase(); const host=cl(base), mine=cl(base); sale(host,'H1',1); sale(host,'H2',1); sale(mine,'M1',2);
   const r=__mergeDB(base,mine,host); return {c:check(r.db),nums:r.db.sales.map(s=>s.bill_no+':'+s.customer)}; });
-ok('1 offline bill vs 2 host bills -> M1 gets 3',JSON.stringify(d.nums)==='["GCS-000001:H1","GCS-000002:H2","GCS-000003:M1"]'&&good(d.c),d);
+ok('1 offline bill vs 2 host bills -> M1 gets 3',JSON.stringify(d.nums)==='["VBC-000001:H1","VBC-000002:H2","VBC-000003:M1"]'&&good(d.c),d);
 // no collision: nothing renumbered
 d=await p.evaluate(()=>{ const base=mkBase(); const host=cl(base), mine=cl(base); sale(mine,'M1',2); const r=__mergeDB(base,mine,host); return {c:check(r.db),nums:r.db.sales.map(s=>s.bill_no),n:Object.keys(r.renumbered.bills).length}; });
-ok('no clash -> numbers untouched',d.n===0&&d.nums[0]==='GCS-000001'&&good(d.c),d);
+ok('no clash -> numbers untouched',d.n===0&&d.nums[0]==='VBC-000001'&&good(d.c),d);
 // 3. return made offline for an offline bill that gets renumbered
 d=await p.evaluate(()=>{ const base=mkBase(); const host=cl(base), mine=cl(base); sale(host,'H1',10); const b=sale(mine,'M1',8); ret(mine,b,5);
   const r=__mergeDB(base,mine,host); const prod=r.db.invMain[0].product; return {c:check(r.db),sales:r.db.sales.map(s=>s.bill_no),rets:r.db.returns.map(x=>x.return_bill_no+'<-'+x.original_bill_no),out:outOf(r.db,prod)}; });
-ok('offline return follows its renumbered bill',JSON.stringify(d.rets)==='["GCS-000003<-GCS-000002"]'&&good(d.c)&&d.out===13,d);
+ok('offline return follows its renumbered bill',JSON.stringify(d.rets)==='["VBC-000003<-VBC-000002"]'&&good(d.c)&&d.out===13,d);
 // 4. host edited a bill, mine created one
 d=await p.evaluate(()=>{ const base=mkBase(); sale(base,'Old',5); const host=cl(base), mine=cl(base); host.sales[0].balance=0; host.sales[0].status='PAID'; sale(mine,'M1',3);
   const r=__mergeDB(base,mine,host); return {c:check(r.db),st:r.db.sales[0].status,n:r.db.sales.length}; });
@@ -57,7 +57,7 @@ d=await p.evaluate(()=>{ const base=mkBase(); const mine=cl(base); sale(mine,'M1
 ok('already on host -> no duplicate (also merging twice)',d.n===1&&d.n2===1&&good(d.c),d);
 // 7. receipts
 d=await p.evaluate(()=>{ const base=mkBase(); sale(base,'Old',5); const host=cl(base), mine=cl(base);
-  use(host,()=>{ recordPayment({ref:'GCS-000001',amount:10,customer:'Old',phone:'1'}); }); use(mine,()=>{ recordPayment({ref:'GCS-000001',amount:20,customer:'Old',phone:'1'}); });
+  use(host,()=>{ recordPayment({ref:'VBC-000001',amount:10,customer:'Old',phone:'1'}); }); use(mine,()=>{ recordPayment({ref:'VBC-000001',amount:20,customer:'Old',phone:'1'}); });
   const r=__mergeDB(base,mine,host); return {c:check(r.db),rc:r.db.paymentLog.map(x=>x.receipt_no+':'+x.amount),rcid:r.db._rcid}; });
 ok('same receipt number on 2 PCs -> 1 and 2',JSON.stringify(d.rc)==='["RCPT-000001:10","RCPT-000002:20"]'&&d.rcid===3&&good(d.c),d);
 // 8. site batches from both sides
@@ -142,6 +142,6 @@ d=await p.evaluate(async()=>{
   for(let i=0;i<40;i++){ await sleep(100); if(H.puts>0&&!__VBCS.__t.state().dirty&&!__VBCS.__t.state().busy) break; }
   const st=__VBCS.__t.state(); const c=check(H.data);
   return {puts:H.puts,rej:H.rej,conflict:st.conflict,dirty:st.dirty,hostNums:H.data.sales.map(s=>s.bill_no+':'+s.customer),same:JSON.stringify(H.data.sales.map(s=>s.bill_no))===JSON.stringify(DB.sales.map(s=>s.bill_no)),c,out:outOf(H.data,H.data.invMain[0].product)}; });
-ok('client sync: 409 -> automatic merge -> pushed, no conflict dialog',d.puts===1&&d.rej>=1&&!d.conflict&&!d.dirty&&JSON.stringify(d.hostNums)==='["GCS-000001:Old","GCS-000002:HOSTCUST","GCS-000003:MINECUST"]'&&d.same&&good(d.c)&&d.out===22,d);
+ok('client sync: 409 -> automatic merge -> pushed, no conflict dialog',d.puts===1&&d.rej>=1&&!d.conflict&&!d.dirty&&JSON.stringify(d.hostNums)==='["VBC-000001:Old","VBC-000002:HOSTCUST","VBC-000003:MINECUST"]'&&d.same&&good(d.c)&&d.out===22,d);
 ok('no page errors',errs.length===0,errs);
 console.log(pass+' passed, '+fail+' failed'); await b.close(); process.exit(fail?1:0);})();

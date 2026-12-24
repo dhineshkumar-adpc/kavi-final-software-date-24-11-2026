@@ -10,7 +10,19 @@ const { execFile } = require('child_process');
 const cfgDir = path.join(app.getPath('appData'), 'Garuda Construction Service');
 const cfgFile = path.join(cfgDir, 'datapath.txt');
 try { fs.mkdirSync(cfgDir, { recursive: true }); } catch (e) {}
-app.setPath('userData', path.join(cfgDir, 'app-cache'));
+// ── Offices: every office is its own profile (own data folder, own window, own single-instance lock).
+// The home PC can open several offices at the same time (one window each) so each can be the HOST for that office.
+let officeId = 'main', officeIdx = 0, officeName = 'Main Office';
+try {
+  const __r = JSON.parse(fs.readFileSync(path.join(cfgDir, 'offices.json'), 'utf8'));
+  if (__r && Array.isArray(__r.list)) {
+    const __a = process.argv.find(x => /^--office=/.test(x));
+    const want = __a ? __a.slice(9) : (__r.active || 'main');
+    const i = __r.list.findIndex(x => x.id === want);
+    if (i >= 0) { officeId = want; officeIdx = i; officeName = __r.list[i].name || officeName; }
+  }
+} catch (e) {}
+app.setPath('userData', path.join(cfgDir, officeId === 'main' ? 'app-cache' : 'app-cache-' + officeId));
 
 const exeDir = process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(process.execPath);
 
@@ -53,7 +65,8 @@ function resolveDataDir() {
   return chosen;
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) app.quit();
 let win, dataDir;
 
 // ── WhatsApp share: save the bill PDF, put it on the clipboard, open WhatsApp Desktop on that customer's chat ──
@@ -169,25 +182,33 @@ ipcMain.handle('vbcs-wa-showfile', (e, file) => {
   if (path.dirname(f) === path.resolve(waShareDir()) && fs.existsSync(f)) shell.showItemInFolder(f);
 });
 // After a native alert()/confirm() the window can lose keyboard focus (text boxes stop accepting typing) - give it back.
+function officeArgs(id) { return process.argv.slice(1).filter(a => !/^--office=/.test(a)).concat(['--office=' + id]); }
+ipcMain.on('vbcs-relaunch', (e, id) => { try { app.relaunch({ args: officeArgs(id || officeId) }); } catch (x) {} app.exit(0); });
+ipcMain.on('vbcs-open-office', (e, id) => { try { require('child_process').spawn(process.execPath, officeArgs(id), { detached: true, stdio: 'ignore' }).unref(); } catch (x) {} });
 ipcMain.on('vbcs-refocus', () => { try { if (win && !win.isDestroyed()) { win.blur(); win.focus(); win.webContents.focus(); } } catch (e) {} });
 // Open the data / backup folder from the app
-ipcMain.handle('vbcs-open-folder', async (e, which) => { try { return await shell.openPath(which === 'backups' ? path.join(dataDir, 'Backups') : dataDir); } catch (x) { return x.message; } });
+ipcMain.handle('vbcs-open-folder', async (e, which) => { try { return await shell.openPath(which === 'backups' ? path.join(process.env.VBCS_DATA_DIR || dataDir, 'Backups') : (process.env.VBCS_DATA_DIR || dataDir)); } catch (x) { return x.message; } });
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
 app.whenReady().then(() => {
+  if (!gotLock) return;   // second copy: do nothing (no folder dialog, no second window)
   dataDir = resolveDataDir();
   if (!dataDir) { app.exit(0); return; }
-  process.env.VBCS_DATA_DIR = dataDir;   // read by index.html - must be set before the window is created
+  // Office profiles: the open office lives in <data folder>\Offices\<id> (the main office stays in the data folder itself)
+  let officeDir = dataDir;
+  if (officeId !== 'main') { officeDir = path.join(dataDir, 'Offices', officeId); try { fs.mkdirSync(officeDir, { recursive: true }); } catch (e) { officeDir = dataDir; officeId = 'main'; } }
+  process.env.VBCS_ROOT_DIR = dataDir; process.env.VBCS_OFFICE = officeId; process.env.VBCS_CFG_DIR = cfgDir; process.env.VBCS_OFFICE_IDX = String(officeIdx); process.env.VBCS_OFFICE_NAME = officeName;
+  process.env.VBCS_CFG_DIR = cfgDir; process.env.VBCS_DATA_DIR = officeDir;   // read by index.html - must be set before the window is created
 
   Menu.setApplicationMenu(null);
   win = new BrowserWindow({
-    width: 1280, height: 800, show: false, autoHideMenuBar: true, title: 'Garuda Construction Service',
+    width: 1280, height: 800, show: false, autoHideMenuBar: true, title: 'Garuda Construction Service — ' + officeName,
     icon: path.join(__dirname, 'icon.ico'),
     webPreferences: { nodeIntegration: true, contextIsolation: false }
   });
   // Ctrl+Shift+D = open the folder where the database is saved
   win.webContents.on('before-input-event', (e, i) => {
-    if (i.type === 'keyDown' && i.control && i.shift && i.key.toLowerCase() === 'd') { shell.openPath(dataDir); e.preventDefault(); }
+    if (i.type === 'keyDown' && i.control && i.shift && i.key.toLowerCase() === 'd') { shell.openPath(process.env.VBCS_DATA_DIR || dataDir); e.preventDefault(); }
   });
   win.maximize(); win.loadFile(path.join(__dirname, 'index.html'));
   // Unsynced network changes make the page ask "leave?" — without this the window would simply refuse to close.

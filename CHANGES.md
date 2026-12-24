@@ -1,3 +1,72 @@
+# Second bug round (Dec 2026)
+- Names / addresses / notes with quotes, apostrophes, HTML or script text (O'Brien, <img onerror>, etc.) tested in every tab, bill, receipt and print: no breakage and no HTML injection found.
+- Old / partial data formats (missing fields, dd-mm-yyyy dates, text numbers) load and render in all 23 tabs without errors.
+- Rent amounts (daily / monthly / hourly) are now rounded to 2 decimals (fractional hours or 3-decimal rates left tiny drift like 4379.7537).
+- Backup > Import: a wrong or damaged file is now refused with 'nothing was changed' (before, any JSON with invMain and invSub, even as text, replaced all data). A safety copy of the current data is saved to the Backups folder before a valid backup replaces it.
+- New test: tests/backup_import.js (8 checks).
+
+# Full function check (Dec 2026)
+- Clicked every button / dropdown on all 23 tabs with sample data: 1 crash found and fixed (Network Sync > Disconnect, and NetBird helpers, crashed when the app runs without Electron).
+- Fed every api* function with bad input (negative / zero / text quantities, duplicate bill number, unknown bill, null). Fixed: a return with a negative quantity or for an unknown bill was accepted and corrupted stock; duplicate bill numbers were accepted; negative price / advance were saved; apiAddOrder/apiAddReturn/apiCreateSite/apiSettlePayment crashed on null; Excel stock upload accepted negative numbers.
+- New test: tests/api_hardening.js (12 checks).
+
+# License activation + Copyright tab (Dec 2026)
+- One fixed license key per customer software (no generator). The program starts only after the key is entered ONCE; it is then saved permanently (AppData\Garuda Construction Service\license.vbcs, the data folder and app storage), so it is never asked again - also after updates, restarts and re-installs. On every other PC (multi-device) the same key is entered once.
+- index.html stores only a salted PBKDF2 hash of the key (never the key itself). To change the key: put the new hash between /*VBCS_KEYHASH*/ and /*END_KEYHASH*/ (hash = PBKDF2-SHA256 of the 16 letters/digits without dashes, salt 'VBCS-LICENSE-v3', 200000 iterations, hex).
+- Copyright tab is now always the LAST tab (Lock and Network Sync tabs used to appear after it), with animations and a Software License box (LICENSED badge, licensed to, activation date).
+- New test: tests/license.js (21 checks). All other tests run on a private copy of index.html with the license screen switched off (tests/_html.js).
+
+# Deep bug check (Dec 2026)
+- Settle Now on an open bill: a payment bigger than the current estimate now asks 'Continue?' first, so a typo (extra zero) is not saved silently. Extra is still kept as advance and deducted on the Return bill.
+- Return bill without a date no longer stores a UTC timestamp (could show the previous day before 5:30 AM IST); it uses today's local date.
+- Employee record: removed duplicate created_at key.
+- main.js: a second copy of the app no longer shows the data-folder dialog before quitting; Ctrl+Shift+D opens the folder of the office that is open.
+- Tests: all tests/*.js now find index.html relative to the repo (they pointed to an old kavi folder); e2e overpayment check updated to the Return bill rule. 21 test files, 0 failures.
+
+# Sales scan / lock / backup fixes (Dec 2026)
+- Sales scan: one scan = qty 1 (the auto-add timer and the scanner's Enter both added the product). Scan box stays focused, so no click is needed before every scan.
+- Sales scan: unknown barcode no longer stays in the box (the next scan was glued to it and never matched); shows 'Product not found'.
+- Sales edit: payments collected later via Collect Due are now counted in the 'payment more than total' check.
+- Sales amounts now show paise (Total 286.5, Due 0.5) instead of rounding to whole rupees.
+- Lock button (sidebar): one click locks at once; unlocking needs the password. All lock settings (password, change/remove, locked tabs) moved to the new Lock tab.
+- Sales History can be locked (Lock tab -> tick Sales History); New Sale stays the first Sales tab; the product list shows only while you search (scan adds directly).
+- Excel backup now includes Sales Products, Sales Invoices and Sales Returns (the JSON backup already had all data).
+
+# Bug-fix round: sync / stock / bills (Dec 2026)
+- Sales stock is now derived from invoices and returns (opening + adjustments - sold + returned) and ids are globally unique, so two PCs selling at the same time never mismatch. Duplicate invoice / return numbers made on two PCs are renumbered after a sync.
+- New Data check in the bell: over-returned bills / sites, sales stock below 0, duplicate bill numbers (shown after every sync merge).
+- Main Office tab lock: Settings -> Tab lock: choose which tabs are locked for an office; password to open. Syncs to the branch PC.
+- New tests: tests/fuzz_power.js (Power Tools hourly, Collect Items, deletes, Sales).
+
+# Offices + Home mirror (Dec 2026)
+- Office profiles (Settings -> Offices): own data folder, backup, company details, logo, bill prefix. Several offices in one app; switch or open in a NEW window (home PC can run every office at once).
+- Home = HOST, office PCs = CLIENT via Network Sync (NetBird): live two-way mirror with merge. Each office has its own default sync port (Main 8787, next 8788 ...).
+- All Offices tab: combined totals plus per-office cards (pending, sales, expenses, items out, open sites).
+- Sales: scan auto-add (no Enter), Show/Hide switches on the sales bill, full sales dashboard with pending customers.
+
+# Sales / Print layouts / Collect upgrades (Dec 2026)
+- New Sales tab (billing function from the Universal Billing app): products with GST/stock, POS with barcode/SKU search, GST (CGST+SGST or IGST), discounts, split payments, partial/due, invoice print (A4/thermal), returns, due collection, edit, delete with stock restore. Sales cards on the main dashboard.
+- Print: portrait/landscape, half sheet, 2 bills on one sheet (same bill twice, or Add to sheet + second bill).
+- Collect Items: bill preview before placing, auto/manual date-time, View/PDF, Edit, Delete (stock managed); also reachable from Small Construction tabs.
+
+# Collect / Docs / Print / Reminders (Dec 2026)
+- New tab Collect Items: pick customer, enter received qty, auto-match to bills and sites (exact whole set, site/bill name, qty combination, oldest first), edit, confirm = separate return bill per bill/site + tally.
+- Bill side panel: new switch for amounts and payments (OFF = material + qty only).
+- Print/PDF paper size: A3 A4 A5 A6 Letter Legal Thermal 80mm Thermal 58mm.
+- Customers tab: Documents tab (upload, view, download, delete).
+- Per-bill reminders: dispatch form field, Remind button in bill window, bell panel manager, desktop notification.
+
+# Power Tools (Dec 2026)
+- New inventory group "Power Tools" next to Main and Sub: Stock tab, Small Construction (dispatch/return/edit), Site Ledger (OUT/IN/edit), Customer Stock, Dashboard, Price tab, Excel, backup and network sync.
+- Bill type per item: Daily / Hourly / 1 Month. Hourly = OUT date+time to return date+time, every started hour charged.
+- Price tab: Power Tools rows have Rs/hour and Rs/day; saved rate fills automatically for the chosen type, otherwise enter manually. Rule box: minimum hours and grace minutes.
+- New time fields: Expected IN time (dispatch), OUT/Expected return time (site OUT), Return time (site IN, edit dialogs).
+
+# Garuda Construction Service - Update (Dec 2026)
+- Company changed from Garuda Construction Service to Garuda Construction Service everywhere: bills, header, logo, address, GSTIN, phones, email, PDFs, reports, salary slip, window title, installer, exe name, data/backup file names. Bill numbers now VBC-xxxxxx (old GCS-/VBCS- numbers still read).
+- Bill sheet follows the Garuda bill: yellow paper, logo top-left, company name + TOWARDS MODERN CONSTRUCTION, Tamil address, GSTIN, 3 cell numbers, 4 terms.
+- New Settings tab: Box timing ON/OFF, editable OUT start time and free-return time (default 10 AM -> 4 PM next day), reset button, Bill paper Yellow/White. Quick Box ON/OFF tick under Return Time.
+
 # Garuda Construction Service — Update (Nov 2026)
 
 1. Return auto-fill shows only bills that still have items to return (fully-returned bills hidden).

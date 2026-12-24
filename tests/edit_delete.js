@@ -1,7 +1,7 @@
 // Edit / Delete bills test — node tests/edit_delete.js [path/to/index.html]
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path');
-const URL = 'file://' + (process.argv[2] || path.resolve(__dirname, '../index.html'));
+const URL = 'file://' + (process.argv[2] || require('./_html.js').file);
 let fails = 0, passes = 0;
 function ok(c, m) { if (c) { passes++; console.log('  ✓', m); } else { fails++; console.log('  ✗ FAIL:', m); } }
 (async () => {
@@ -26,10 +26,10 @@ function ok(c, m) { if (c) { passes++; console.log('  ✓', m); } else { fails++
       total: 10 * 2 * d.days + 5 * 3 * d.days, loading: 100, advance: 50, balance: 10 * 2 * d.days + 5 * 3 * d.days + 100 - 50, sheetType: 'MAIN' });
   }, [P1, P2, G1, G2]);
   let s = await ev(() => DB.sales[0]);
-  ok(s.bill_no === 'GCS-000001' && s.days === 11, 'sale created (11 days)');
+  ok(s.bill_no === 'VBC-000001' && s.days === 11, 'sale created (11 days)');
   ok((await stock(P1)).out === base1.out + 10, 'stock out +10');
   // open edit modal and change qty P1 10→4, rate 2→5, advance 50→0, name
-  await ev(() => edEditDispatch('GCS-000001'));
+  await ev(() => edEditDispatch('VBC-000001'));
   ok(await p.isVisible('#ed-modal'), 'edit modal opens');
   await p.fill('#ed-name', 'Ravi Kumar');
   await p.fill('.ed-it[data-i="0"][data-f="qty"]', '4');
@@ -45,7 +45,7 @@ function ok(c, m) { if (c) { passes++; console.log('  ✓', m); } else { fails++
   ok((await stock(P1)).out === base1.out + 4, 'stock out adjusted to +4');
   ok(!(await p.isVisible('#ed-modal').catch(() => false)), 'modal closed after save');
   // over-stock check
-  await ev(() => edEditDispatch('GCS-000001'));
+  await ev(() => edEditDispatch('VBC-000001'));
   await p.fill('.ed-it[data-i="0"][data-f="qty"]', '999999');
   await p.click('#ed-save'); await p.waitForTimeout(200);
   ok((await ev(() => DB.sales[0].items[0].qty)) === 4, 'over-stock qty rejected');
@@ -53,20 +53,20 @@ function ok(c, m) { if (c) { passes++; console.log('  ✓', m); } else { fails++
 
   console.log('B. Return bill: create → edit → delete');
   await ev(([P1]) => {
-    var o = billOutstanding('GCS-000001'); var d = dur(addDays(td(), -5), td());
+    var o = billOutstanding('VBC-000001'); var d = dur(addDays(td(), -5), td());
     var amt = 4 * 5 * d.days;
-    apiAddReturn({ returnBillNo: newBN(), originalBillNo: 'GCS-000001', customer: 'Ravi Kumar', phone: '9000000001', returnDate: td(), actualDays: d.days, actualMonths: d.months, totalRental: amt,
+    apiAddReturn({ returnBillNo: newBN(), originalBillNo: 'VBC-000001', customer: 'Ravi Kumar', phone: '9000000001', returnDate: td(), actualDays: d.days, actualMonths: d.months, totalRental: amt,
       loading: 200, prevAdvance: 0, additionalPay: 0, finalBalance: amt + 200, items: [{ name: P1, qty: 4, price: 5, monthPrice: 0, calcType: 'daily', amount: amt, group: 'MAIN' }], notes: '' });
   }, [P1]);
   ok((await ev(() => DB.returns.length)) === 1 && (await ev(() => DB.sales[0].status)) === 'RETURNED', 'return created, dispatch → RETURNED');
-  await ev(() => edDelDispatch('GCS-000001'));
+  await ev(() => edDelDispatch('VBC-000001'));
   ok((await ev(() => DB.sales.length)) === 1 && dialogs.some(m => m.includes('Return bill இருக்கு')), 'dispatch delete blocked while return exists');
-  await ev(() => edEditDispatch('GCS-000001'));
+  await ev(() => edEditDispatch('VBC-000001'));
   ok(await p.isVisible('#ed-name') && !(await p.isVisible('.ed-it').catch(() => false)), 'dispatch edit is customer-details only when returns exist');
   await p.fill('#ed-name', 'Ravi K'); await p.click('#ed-save'); await p.waitForTimeout(150);
   ok((await ev(() => DB.returns[0].customer)) === 'Ravi K', 'customer rename cascades to return');
   // edit return: change qty 4→3, unloading 40
-  await ev(() => edEditReturn('GCS-000002'));
+  await ev(() => edEditReturn('VBC-000002'));
   ok(await p.isVisible('#ed-modal'), 'return edit modal opens');
   await p.fill('.ed-it[data-i="0"][data-f="qty"]', '3');
   await p.fill('#ed-unl', '40');
@@ -78,18 +78,18 @@ function ok(c, m) { if (c) { passes++; console.log('  ✓', m); } else { fails++
   ok(r.final_balance === rexp + 200 + 40, 'final balance includes loading+unloading (got ' + r.final_balance + ')');
   ok((await stock(P1)).inn === base1.inn + 3, 'stock IN adjusted to +3');
   // too many returned qty rejected
-  await ev(() => edEditReturn('GCS-000002'));
+  await ev(() => edEditReturn('VBC-000002'));
   await p.fill('.ed-it[data-i="0"][data-f="qty"]', '9');
   await p.click('#ed-save'); await p.waitForTimeout(150);
   ok((await ev(() => DB.returns[0].items[0].qty)) === 3, 'return qty above outstanding rejected');
   await p.click('#ed-cancel');
   // delete return → dispatch restored
-  await ev(() => edDelReturn('GCS-000002'));
+  await ev(() => edDelReturn('VBC-000002'));
   ok((await ev(() => DB.returns.length)) === 0, 'return deleted');
   s = await ev(() => DB.sales[0]);
   ok(s.status === 'PENDING' && s.balance === exp + 200, 'dispatch restored to PENDING with balance ' + s.balance);
   ok((await stock(P1)).inn === base1.inn, 'stock IN restored');
-  await ev(() => edDelDispatch('GCS-000001'));
+  await ev(() => edDelDispatch('VBC-000001'));
   ok((await ev(() => DB.sales.length)) === 0, 'dispatch deleted');
   const a1 = await stock(P1), a2 = await stock(P2);
   ok(a1.out === base1.out && a2.out === base2.out && a1.avail === base1.avail, 'stock fully back to start');

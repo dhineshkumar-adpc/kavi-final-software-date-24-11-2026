@@ -1,6 +1,6 @@
 // End-to-end: real host + client sync code (Electron APIs faked), offline bills -> online merge, restart while offline.
 const path=require('path'),http=require('http'); const { chromium } = require('playwright');
-const FILE='file://'+path.join(__dirname,'..','index.html');
+const FILE='file://'+require('./_html.js').file;
 let pass=0,fail=0; const ok=(n,c,d)=>{ c?pass++:fail++; console.log((c?'PASS ':'FAIL ')+n+(c?'':'  '+JSON.stringify(d).slice(0,900))); };
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const SHIM=(role,port,files,pending)=>`(function(){
@@ -17,7 +17,7 @@ const SHIM=(role,port,files,pending)=>`(function(){
     get:(o,cb)=>{ const rq={setTimeout(){},on(){},destroy(){}}; setTimeout(()=>cb({statusCode:200,setEncoding(){},on(){},resume(){}}),5); return rq; },
     request:(o,cb)=>{ const chunks=[]; const rq={_h:{},setTimeout(){},on(ev,f){ rq._h[ev]=f; },destroy(e){},write(b){ chunks.push(b); },end(){
       const body=Buf.concat(chunks); let s=''; for(let i=0;i<body.length;i++) s+=String.fromCharCode(body[i]);
-      window.__netReq({path:o.path,method:o.method,headers:o.headers},btoa(s)).then(r=>{ if(r.err){ const e=new Error(r.err); e.code=r.err; return rq._h.error&&rq._h.error(e); }
+      window.__netReq({host:o.host,path:o.path,method:o.method,headers:o.headers},btoa(s)).then(r=>{ if(r.err){ const e=new Error(r.err); e.code=r.err; return rq._h.error&&rq._h.error(e); }
         const bin=atob(r.body), u=new Buf(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
         const res={statusCode:r.status,headers:r.headers,_h:{},on(ev,f){ res._h[ev]=f; }}; cb(res); res._h.data&&res._h.data(u); res._h.end&&res._h.end(); }); } }; return rq; }};
   window.require=(n)=>{ if(n==='http') return http; if(n==='fs') return fs; if(n==='path') return path; if(n==='os') return {networkInterfaces:()=>({})}; if(n==='child_process') return {execFile:(a,b,c,d)=>{ const cb=(typeof c==='function'?c:d); setTimeout(()=>cb(null,b[0]==='status'?JSON.stringify({management:{connected:true},netbirdIp:'100.64.0.1/16',peers:{connected:1,details:[]}}):'',''),1); }}; if(n==='electron') return {shell:{}}; throw new Error('no module '+n); };
@@ -34,7 +34,7 @@ const SHIM=(role,port,files,pending)=>`(function(){
  let offline=false;
  const srv=http.createServer((q,r)=>{ const c=[]; q.on('data',d=>c.push(d)); q.on('end',async()=>{ const body=Buffer.concat(c).toString('latin1'); try{ const o=await hp.evaluate(rq=>__hostCall(rq),{url:q.url,method:q.method,headers:q.headers,body:Buffer.from(body,'latin1').toString('base64')}); r.writeHead(o.status,{'Content-Type':'application/json'}); r.end(o.body); }catch(e){ r.writeHead(500); r.end(String(e)); } }); }).listen(18787);
  const mkClient=async(files,pending)=>{ const cp=await b.newPage(); cp.on('pageerror',e=>errs.push('C '+e.message)); cp.on('dialog',d=>d.accept());
-   await cp.exposeFunction('__netReq',async(o,b64)=>{ if(offline) return {err:'ECONNREFUSED'}; return new Promise(res=>{ const rq=http.request({host:'127.0.0.1',port:18787,path:o.path,method:o.method,headers:Object.assign({},o.headers,{'Content-Length':Buffer.from(b64,'base64').length})},rs=>{ const c=[]; rs.on('data',d=>c.push(d)); rs.on('end',()=>res({status:rs.statusCode,headers:rs.headers,body:Buffer.concat(c).toString('base64')})); }); rq.on('error',e=>res({err:e.code||'ERR'})); rq.end(Buffer.from(b64,'base64')); }); });
+   await cp.exposeFunction('__netReq',async(o,b64)=>{ if(offline||o.host==='10.9.9.9') return {err:'ECONNREFUSED'}; return new Promise(res=>{ const rq=http.request({host:'127.0.0.1',port:18787,path:o.path,method:o.method,headers:Object.assign({},o.headers,{'Content-Length':Buffer.from(b64,'base64').length})},rs=>{ const c=[]; rs.on('data',d=>c.push(d)); rs.on('end',()=>res({status:rs.statusCode,headers:rs.headers,body:Buffer.concat(c).toString('base64')})); }); rq.on('error',e=>res({err:e.code||'ERR'})); rq.end(Buffer.from(b64,'base64')); }); });
    await cp.addInitScript(SHIM('client',18787,files,pending)); await cp.goto(FILE); await cp.waitForTimeout(5000); return cp; };
  const helpers=`window.cl=x=>JSON.parse(JSON.stringify(x)); window.sale=(cust,qty)=>{ const bn=newBN(); const r=apiAddOrder({billNo:bn,customer:cust,phone:'9000000001',address:'',outDate:'2026-12-02',inDate:'2026-12-04',days:3,months:1,items:[{name:DB.invMain[0].product,qty:qty,price:5,monthPrice:0,calcType:'daily',group:'MAIN'}],total:qty*15,balance:qty*15}); if(r.status!=='ok') throw new Error(JSON.stringify(r)); saveDB(); return bn; }; window.summ=()=>({bills:DB.sales.map(s=>s.bill_no+':'+s.customer),bnid:DB._bnid,out:DB.invMain[0].out_qty-DB.invMain[0].in_qty,recon:reconcileStock().changes.length});`;
  await hp.evaluate(helpers); 
@@ -42,7 +42,7 @@ const SHIM=(role,port,files,pending)=>`(function(){
  await sleep(500);
  // ---- client A boots and loads host data
  const A=await mkClient(); await A.evaluate(helpers);
- let r=await A.evaluate(()=>summ()); ok('client loaded host data over the network',r.bills.length===1&&r.bills[0]==='GCS-000001:Old',r);
+ let r=await A.evaluate(()=>summ()); ok('client loaded host data over the network',r.bills.length===1&&r.bills[0]==='VBC-000001:Old',r);
  // ---- A goes offline and bills; host bills at the same moment with the same number
  offline=true;
  await A.evaluate(()=>{ sale('MINECUST',7); }); await sleep(500);
@@ -51,7 +51,7 @@ const SHIM=(role,port,files,pending)=>`(function(){
  offline=false;
  await A.evaluate(()=>{ window.alert=()=>{}; __NB.syncNow(); }); await sleep(2500);
  const hr=await hp.evaluate(()=>summ()), ar=await A.evaluate(()=>summ()); st=await A.evaluate(()=>__VBCS.__t.state());
- ok('online again: both bills, host keeps 2, offline one becomes 3',JSON.stringify(hr.bills)==='["GCS-000001:Old","GCS-000002:HOSTCUST","GCS-000003:MINECUST"]',hr);
+ ok('online again: both bills, host keeps 2, offline one becomes 3',JSON.stringify(hr.bills)==='["VBC-000001:Old","VBC-000002:HOSTCUST","VBC-000003:MINECUST"]',hr);
  ok('client and host identical, nothing dirty, no conflict',JSON.stringify(ar.bills)===JSON.stringify(hr.bills)&&!st.dirty&&!st.conflict,{ar,st});
  ok('stock matches on both (5+10+7=22), nothing to correct',hr.out===22&&ar.out===22&&hr.recon===0&&ar.recon===0,{hr,ar});
  // ---- restart while offline: pending bill saved in files, base file present
@@ -59,12 +59,22 @@ const SHIM=(role,port,files,pending)=>`(function(){
  ok('base snapshot file is kept for offline restarts',!!dataKey&&!!baseKey,Object.keys(files));
  const baseNow=files[baseKey]; const localDB=JSON.parse(files[dataKey]);
  // offline session on a new PC copy: take the synced state, add bill 4 offline (host meanwhile also makes bill 4)
- const pend=JSON.parse(baseNow); pend.sales.push(Object.assign(JSON.parse(JSON.stringify(pend.sales[0])),{id:pend._sid,bill_no:'GCS-000004',customer:'RESTARTED',created_at:new Date().toISOString()})); pend._sid++; pend._bnid=4;
+ const pend=JSON.parse(baseNow); pend.sales.push(Object.assign(JSON.parse(JSON.stringify(pend.sales[0])),{id:pend._sid,bill_no:'VBC-000004',customer:'RESTARTED',created_at:new Date().toISOString()})); pend._sid++; pend._bnid=4;
  await hp.evaluate(()=>{ sale('HOST4',3); }); await sleep(300);
  A.close();
  const A2=await mkClient({['/data/Garuda_Construction_Service_Data.json']:JSON.stringify(pend),['/data/Garuda_Construction_Service_Data.base.json']:baseNow},true); await A2.evaluate(helpers); await sleep(2500);
  const hr2=await hp.evaluate(()=>summ()), a2=await A2.evaluate(()=>summ());
- ok('restart with unsynced bill + host bill with same number: both kept (boot merge)',hr2.bills.length===5&&hr2.bills.includes('GCS-000004:HOST4')&&hr2.bills.includes('GCS-000005:RESTARTED'),hr2);
+ ok('restart with unsynced bill + host bill with same number: both kept (boot merge)',hr2.bills.length===5&&hr2.bills.includes('VBC-000004:HOST4')&&hr2.bills.includes('VBC-000005:RESTARTED'),hr2);
  ok('after restart client = host, stock consistent',JSON.stringify(a2.bills)===JSON.stringify(hr2.bills)&&a2.recon===0&&hr2.recon===0,{a2,hr2});
  ok('no page errors',errs.length===0,errs);
+ // ---- 3 PCs: A, B and the host all bill while the network is down, then join
+ const C=await mkClient(), B=await mkClient(); await C.evaluate(helpers); await B.evaluate(helpers); offline=true;
+ await C.evaluate(()=>{ window.alert=()=>{}; sale('A3',1); }); await B.evaluate(()=>{ window.alert=()=>{}; sale('B3',2); }); await hp.evaluate(()=>{ sale('H3',3); }); await sleep(800);
+ offline=false; for(const c of [C,B,C,B]){ await c.evaluate(()=>__NB.syncNow()); await sleep(2500); }
+ const x=await hp.evaluate(()=>summ()), y=await C.evaluate(()=>summ()), z=await B.evaluate(()=>summ());
+ ok('3 PCs identical, all offline bills kept once',JSON.stringify(x.bills)===JSON.stringify(y.bills)&&JSON.stringify(x.bills)===JSON.stringify(z.bills)&&['A3','B3','H3'].every(n=>x.bills.filter(s=>s.endsWith(':'+n)).length===1)&&new Set(x.bills.map(s=>s.split(':')[0])).size===x.bills.length,{x,y,z});
+ // ---- first address dead: the client moves to the backup address
+ await C.evaluate(()=>{ __VBCS.__t.setCfg({host:'10.9.9.9',host2:'127.0.0.1'}); __NB.syncOff(); __NB.syncOn(); }); await sleep(1500);
+ await C.evaluate(()=>sale('FAILOVER',1)); await sleep(2500);
+ ok('backup address used when the first is unreachable',(await hp.evaluate(()=>summ())).bills.some(s=>s.endsWith(':FAILOVER')),await C.evaluate(()=>__VBCS.__t.state()));
  console.log(pass+' passed, '+fail+' failed'); srv.close(); await b.close(); process.exit(fail?1:0);})();
