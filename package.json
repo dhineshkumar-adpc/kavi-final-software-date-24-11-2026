@@ -1,7 +1,7 @@
 {
   "name": "garuda-construction-service",
   "version": "1.0.0",
-  "description": "Garuda Construction Service - Rental & Billing Manager",
+  "description": "Garuda Construction Service - Rental and Billing Manager",
   "main": "main.js",
   "author": "Dhineshkumar Adpc Murugan Trader",
   "scripts": {
