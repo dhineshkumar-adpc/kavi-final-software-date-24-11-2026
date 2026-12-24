@@ -38,10 +38,45 @@ function canWrite(dir) {
   } catch (e) { return false; }
 }
 
+// ── data folder choice: first start + "Change data location" ──
+const DATA_NAME = 'Garuda Construction Service Data', DATA_FILE = 'Garuda_Construction_Service_Data.json';
+const hasData = d => fs.existsSync(path.join(d, DATA_FILE));
+const inside = (child, parent) => { const r = path.relative(path.resolve(parent), path.resolve(child)); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); };
+// a folder with our data or an empty one is used as it is; otherwise our own sub-folder is made inside it
+function folderFor(picked) {
+  try { if (hasData(picked) || !fs.readdirSync(picked).length) return picked; } catch (e) {}
+  return path.join(picked, DATA_NAME);
+}
+// uninstall removes the program folder (and, for the Store version, AppData) - data must never be there
+const unsafeDir = d => inside(d, exeDir) || inside(d, app.getPath('appData')) || (!!process.env.LOCALAPPDATA && inside(d, process.env.LOCALAPPDATA));
+function pickFolder() {
+  for (;;) {
+    const p = dialog.showOpenDialogSync({ title: 'Choose where to save your data', properties: ['openDirectory', 'createDirectory'] });
+    if (!p || !p[0]) return null;
+    const d = folderFor(p[0]);
+    if (!unsafeDir(d) && canWrite(d)) return d;
+    dialog.showMessageBoxSync({ type: 'warning', title: 'Garuda Construction Service', message: 'This folder cannot be used', detail: d + '\n\nChoose a folder in Documents or on another drive (for example D:\\).' });
+  }
+}
+function firstRunFolder(defaultDir) {
+  for (;;) {
+    const r = dialog.showMessageBoxSync({
+      type: 'question', title: 'Garuda Construction Service', message: 'Where should your data be saved?',
+      detail: (hasData(defaultDir) ? 'Old data was found in the Documents folder.\n\n' : '') + defaultDir + '\n\nIf you used this software before, choose the old data folder to get your data back. Data is not deleted when you uninstall.',
+      buttons: ['Use Documents folder', 'Choose another folder', 'Exit'], defaultId: 0, cancelId: 2, noLink: true
+    });
+    if (r === 0) return defaultDir;
+    if (r === 2) return null;
+    const d = pickFolder();
+    if (d) return d;
+  }
+}
+
 // Called once the app is ready (dialogs need that). Returns the data folder or null (user exited).
 function resolveDataDir() {
   const defaultDir = path.join(app.getPath('documents'), 'Garuda Construction Service Data');
-  let chosen = readLine(cfgFile) || readLine(path.join(exeDir, 'datapath.txt')) || defaultDir;
+  let chosen = readLine(cfgFile) || readLine(path.join(exeDir, 'datapath.txt'));
+  if (!chosen) { chosen = firstRunFolder(defaultDir); if (!chosen) return null; }
   let remember = true;
 
   while (!canWrite(chosen)) {
@@ -188,6 +223,32 @@ ipcMain.on('vbcs-open-office', (e, id) => { try { require('child_process').spawn
 ipcMain.on('vbcs-refocus', () => { try { if (win && !win.isDestroyed()) { win.blur(); win.focus(); win.webContents.focus(); } } catch (e) {} });
 // Open the data / backup folder from the app
 ipcMain.handle('vbcs-open-folder', async (e, which) => { try { return await shell.openPath(which === 'backups' ? path.join(process.env.VBCS_DATA_DIR || dataDir, 'Backups') : (process.env.VBCS_DATA_DIR || dataDir)); } catch (x) { return x.message; } });
+ipcMain.handle('vbcs-change-data-dir', async () => {
+  try {
+    const target = pickFolder();
+    if (!target) return { cancelled: true };
+    if (inside(target, dataDir) || inside(dataDir, target)) return { error: 'Choose a folder outside the current data folder' };
+    const existing = hasData(target);
+    const c = dialog.showMessageBoxSync(win, {
+      type: 'question', title: 'Garuda Construction Service', buttons: [existing ? 'Use the data in that folder' : 'Copy data and restart', 'Cancel'], defaultId: 1, cancelId: 1, noLink: true,
+      message: existing ? 'That folder already has Garuda data' : 'Move your data to this folder?',
+      detail: target + '\n\n' + (existing ? 'The app will open the data found there. Nothing is copied or overwritten.' : 'Data, backups and offices are copied.') + '\nThe old folder is NOT deleted: ' + dataDir + '\n\nClose other office windows first.'
+    });
+    if (c !== 0) return { cancelled: true };
+    if (!existing) {
+      fs.mkdirSync(target, { recursive: true });
+      for (const n of fs.readdirSync(dataDir)) {
+        if (/^(Garuda_Construction_Service_|license\.vbcs$|office_summary\.json$|Backups$|Offices$|Bills PDF$)/.test(n)) fs.cpSync(path.join(dataDir, n), path.join(target, n), { recursive: true });
+      }
+      if (hasData(dataDir) && !fs.readFileSync(path.join(dataDir, DATA_FILE)).equals(fs.readFileSync(path.join(target, DATA_FILE)))) return { error: 'Copy did not match - location not changed' };
+    }
+    fs.writeFileSync(cfgFile, target, 'utf8');
+    // the installer reads this on the next update, so it keeps the same folder
+    if (process.platform === 'win32') execFile('reg.exe', ['add', 'HKCU\\Software\\Garuda Construction Service', '/v', 'DataDir', '/t', 'REG_SZ', '/d', target, '/f'], { windowsHide: true }, () => {});
+    setTimeout(() => { app.relaunch(); app.exit(0); }, 300);
+    return { ok: true };
+  } catch (x) { return { error: x.message }; }
+});
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
 app.whenReady().then(() => {

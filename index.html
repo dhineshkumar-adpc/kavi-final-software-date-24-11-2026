@@ -1024,10 +1024,11 @@ table.calc-tbl .badge{white-space:nowrap}
   <div id="pane-backup" class="pane">
     <div class="box">
       <div class="bh">🗄️ Full Data Backup</div>
-      <div class="note">This app runs fully offline — all business data (rentals, customers, employees, attendance, payroll, expenses, income, maintenance, inventory) is stored only on this device's browser storage. Clearing browser/site data will remove it permanently. Export a backup regularly and keep the file safe.</div>
+      <div class="note">This app runs fully offline — all business data (rentals, customers, employees, attendance, payroll, expenses, income, maintenance, inventory) is saved on this PC. The desktop app keeps it in the data folder shown below, and it is not deleted when you uninstall. In a web browser it is kept in browser storage. Export a backup regularly and keep the file safe.</div>
       <div class="acts" style="justify-content:flex-start;margin-bottom:8px">
         <button class="btn bt" onclick="vbOpenFolder('data')">📂 Open Data Folder</button>
         <button class="btn bo" onclick="vbOpenFolder('backups')">📂 Open Backups Folder</button>
+        <button class="btn bo" onclick="vbChangeDataDir()">📁 Change Data Location</button>
       </div>
       <div id="data-folder-path" style="font-size:12px;color:var(--mu);margin-bottom:10px;word-break:break-all"></div>
       <div class="acts" style="justify-content:flex-start">
@@ -7980,6 +7981,14 @@ function clFormOpenDetail(key){ clFormOpen(key); el('cl-detail-view').style.disp
 function clAddNew(){ clState.sel=null; clRender(); clFormOpen(null); }
 
 // ── open the folder where the database + backups are saved (desktop app) ──
+function vbChangeDataDir(){
+  try{
+    var ipc=require('electron').ipcRenderer;
+    if(process.env.VBCS_OFFICE&&process.env.VBCS_OFFICE!=='main'){ toast('⚠ Open the Main Office to change the data location',6000); return; }
+    if(window.__VBCS&&window.__VBCS.persistNow) window.__VBCS.persistNow();
+    ipc.invoke('vbcs-change-data-dir').then(function(r){ if(r&&r.error) toast('⚠ '+r.error,8000); });
+  }catch(e){ toast('⚠ This works in the installed desktop app only',6000); }
+}
 function vbOpenFolder(kind){
   try{
     var dir=process.env.VBCS_DATA_DIR, path=require('path'), fs=require('fs'), sh=require('electron').shell;
