@@ -10,12 +10,15 @@ on:
       identity_name:
         description: 'Package/Identity/Name  (e.g. 12345YourName.GarudaConstructionService)'
         required: true
+        default: 'DhineshkumarAdpc-MuruganT.Garuda-Construction-Serv'
       publisher:
         description: 'Package/Identity/Publisher  (e.g. CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX)'
         required: true
+        default: 'CN=53E6F87B-2495-481C-8928-87970AE3DB6C'
       publisher_display_name:
         description: 'Package/Properties/PublisherDisplayName'
         required: true
+        default: 'Dhineshkumar Adpc - Murugan Trader'
 
 permissions:
   contents: write
@@ -64,7 +67,7 @@ jobs:
             -c.appx.publisher="$PUBLISHER" \
             -c.appx.publisherDisplayName="$PUBLISHER_DISPLAY" \
             -c.appx.applicationId=GarudaConstructionService \
-            -c.appx.displayName="Garuda Construction Service" \
+            -c.appx.displayName="Garuda-Construction-Service" \
             -c.appx.languages=en-US
           ls dist
 
